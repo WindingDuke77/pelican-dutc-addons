@@ -8,7 +8,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 
-/** Lets a billing system (WHMCS) sign its clients straight into the panel. */
+/** Lets a billing system such as WHMCS sign its clients straight into the panel. */
 class SingleSignOn extends SettingsPage
 {
     protected static ?string $slug = 'single-sign-on';
