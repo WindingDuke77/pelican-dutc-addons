@@ -1,0 +1,19 @@
+{
+    "id": "dutc-games",
+    "name": "DUTC Games",
+    "author": "WindingDuke77",
+    "version": "1.0.2",
+    "description": "Game tools: a Mod Library of admin-picked mods, GMod Backdoor Scanner, Steam Workshop, FiveM versions, Rust and Hytale plugin managers and FastDL",
+    "category": "plugin",
+    "url": "https://hub.pelican.dev/plugins/dutc-games",
+    "update_url": "https://hub.pelican.dev/plugins/dutc-games/update.json",
+    "namespace": "WindingDuke77\\DutcGames",
+    "class": "DutcGamesPlugin",
+    "panels": [
+        "admin",
+        "server"
+    ],
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}
