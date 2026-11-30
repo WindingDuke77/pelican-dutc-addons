@@ -1,7 +1,7 @@
 {{-- Slate theme: uptime, command history and pop-out in the console's title bar, and a resizable console.
      wire:ignore keeps Livewire from resetting what Alpine fills in. History is the console widget's own list.
      The id is a Livewire key: on a refresh the alert banner before this bar loses its trailing whitespace, and without
-     a key Livewire pairs the page's nodes one off, swapping the console for a dead copy (an empty terminal). --}}
+     a key Livewire pairs the page's nodes one off, swapping the console for a dead copy: an empty terminal. --}}
 <div id="dutc-console-bar" class="slate-console-bar" wire:ignore
      x-data="{
          uptime: '',
