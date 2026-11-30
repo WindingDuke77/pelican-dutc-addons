@@ -1,5 +1,5 @@
 {{-- Slate theme: loading state of the server card, same shape as the card itself. --}}
-<div class="slate-server slate-pending"
+<div class="slate-server slate-pending slate-loading"
      x-on:click="{{ $component->redirectUrl() }}"
      x-on:auxclick.prevent="if ($event.button === 1) {{ $component->redirectUrl(true) }}">
     <div class="slate-server-glow" aria-hidden="true"></div>
@@ -11,8 +11,9 @@
                 <span class="slate-server-name">{{ $server->name }}</span>
                 <span class="slate-server-id">{{ $server->uuid_short }}</span>
             </div>
-            <div class="slate-server-addr">
-                <span>{{ \WindingDuke77\DutcTheme\SlateStats::address($server) }}</span>
+            @php($address = \WindingDuke77\DutcTheme\SlateStats::address($server))
+            <div class="slate-server-addr" title="{{ $address }} on {{ $server->node->name }}">
+                <span>{{ $address }}</span>
                 on {{ $server->node->name }}
             </div>
         </div>

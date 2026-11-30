@@ -293,8 +293,10 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-2);
 }
 
+/* max-content: inside the 40px bell the badge would shrink to one digit, so 14 showed as 1. */
 .dark .fi-sidebar-database-notifications-btn-badge-ctn {
     position: absolute;
+    width: max-content;
     margin: -14px 0 0 22px;
     transform: scale(0.8);
 }
@@ -603,7 +605,8 @@ body:has(.whitelabel-footer) .slate-footer {
     padding: 0;
 }
 
-@media (min-width: 1280px) {
+/* Three cards a row only where each still fits its four figures (Pelican's two from tablets up below that). */
+@media (min-width: 1536px) {
     .dark .fi-panel-app .fi-ta-content-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -751,11 +754,13 @@ body:has(.whitelabel-footer) .slate-footer {
     background: var(--w-control);
 }
 
+/* Each figure takes the room its text needs, so a long memory figure is not cut while players has room to spare. */
 .slate-server-stats {
     position: relative;
     z-index: 2;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
     padding: 8px 16px;
     border-top: 1px solid var(--w-line);
     background: var(--w-dim);
@@ -763,9 +768,10 @@ body:has(.whitelabel-footer) .slate-footer {
 
 .slate-server-stats > p {
     display: flex;
+    flex: 0 1 auto;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     font-size: 13px;
     line-height: 20px;
@@ -1272,8 +1278,11 @@ body:has(.whitelabel-footer) .slate-footer {
     display: contents;
 }
 
+/* The stats widget is hidden, and so is its loading placeholder (always first, before the console): else an empty box
+   sits above the console and pushes it down until the node answers. The graphs' placeholders stay, or they never load. */
 .dark .fi-console-page .fi-header > div:first-child,
-.dark .fi-console-page .fi-wi-stats-overview {
+.dark .fi-console-page .fi-wi-stats-overview,
+.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section:first-child {
     display: none;
 }
 
@@ -1517,8 +1526,14 @@ html.slate-popout {
     color: var(--w-text-off);
 }
 
-.dark .fi-console-page .fi-wi-widget:not(:has(#terminal)):not(.fi-wi-stats-overview) {
+/* Loading boxes too, at a graph's height: else they sat above the console on a refresh and jumped below once loaded. */
+.dark .fi-console-page .fi-wi-widget:not(:has(#terminal)):not(.fi-wi-stats-overview),
+.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
     order: 3;
+}
+
+.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
+    min-height: 305px;
 }
 
 .dark .fi-wi-chart {
@@ -1552,9 +1567,9 @@ html.slate-popout {
     border-radius: 6px;
 }
 
-/* Phones: the server list header stacks (title and counts, search, then the My / Others / All tabs) instead of
-   sitting on one line, and the card figures take two rows so none are cut off. */
-@media (max-width: 767px) {
+/* Below 1280px the server list header stacks (title and counts, search, then the My / Others / All tabs) instead of
+   sitting on one line, where the search would cover the counts. */
+@media (max-width: 1279px) {
     .dark .fi-panel-app .fi-resource-list-records-page .fi-sc-tabs,
     .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar,
     .dark .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-ta-header-toolbar {
@@ -1567,16 +1582,36 @@ html.slate-popout {
         padding: 0;
     }
 
+    .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
+        flex: 1 1 auto;
+        margin-inline-start: 0;
+    }
+
     .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-search-field {
         width: 100%;
     }
+}
 
+/* Header buttons other plugins add (User Creatable Servers' Create server) go left of the search and tabs, not under them. */
+@media (min-width: 1280px) {
+    .dark .fi-panel-app .fi-resource-list-records-page .fi-header-actions-ctn {
+        margin-inline-end: 268px;
+    }
+
+    .dark .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-header-actions-ctn {
+        margin-inline-end: 571px;
+    }
+}
+
+/* Phones: the counts wrap under the title, and the card figures take two rows so none are cut off. */
+@media (max-width: 767px) {
     .dark .fi-resource-list-records-page .fi-header > div:first-child {
         flex-wrap: wrap;
         row-gap: 4px;
     }
 
     .slate-server-stats {
+        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         row-gap: 4px;
     }
