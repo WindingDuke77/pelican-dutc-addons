@@ -3,6 +3,7 @@
 namespace WindingDuke77\DutcGames\Services;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use InvalidArgumentException;
@@ -164,7 +165,7 @@ final class Steam
             // head stops a file that unpacks to far more than its size could need from filling the panel's memory.
             $gma = Process::timeout(300)->run('xz --format=lzma --decompress --stdout --memlimit=256MiB ' . escapeshellarg($in) . ' | head -c ' . (self::MAX_UNPACKED + 1))->output();
         } finally {
-            @unlink($in);
+            File::delete($in);
         }
 
         if (strlen($gma) > self::MAX_UNPACKED) {
