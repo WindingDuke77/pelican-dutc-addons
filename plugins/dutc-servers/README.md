@@ -1,0 +1,32 @@
+# DUTC Servers
+
+Extra server pages for [Pelican](https://pelican.dev). Part of
+[DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
+`LICENSE` and `NOTICE.md`).
+
+## What it adds
+- **Server Details**: rename in place, limits, live info (players with the Player Counter plugin), CPU and memory
+  graphs with a 1 minute or 5 minute view.
+- **Change version**: reinstall with another Minecraft edition or version, from Server Details or Server Options. With
+  DUTC Admin's Egg Switching, owners can also move between the eggs in a group.
+- **Favourite servers**: a star on each server, favourites first in the list.
+- **Kill** always on the console, not only while a server is stopping.
+- **Boxes** above the backup and subuser lists (storage used, subusers without 2FA, recent changes), 2FA and Last
+  active columns on subusers, and the audit log grouped by day.
+- **Backups**: a Game column (what the server ran when the backup was made) and the size labelled as compressed.
+- **Reduced logging** per subuser: their file reads, downloads and console commands stay in the audit log without the
+  details. Set by anyone who may edit the server's subusers.
+- **Server Splitter**: owners make a new server from part of a server's memory, disk and CPU; deleting it gives them
+  back. Off until an admin turns it on in Admin, Server Splitter (allowed eggs, minimum sizes, how many per server).
+- **Backup Explorer**: browse a backup's files and restore one file or folder to the live server. Works with Wings and
+  S3 backups.
+
+## Install
+Admin, Plugins, Import, pick `dutc-servers.zip`, then Install.
+
+## Known limits
+New split servers start with no backups, databases or extra ports allowed; an admin raises them. A parent with
+unlimited CPU gives its children unlimited CPU. Restored files get new permissions and dates.
+
+## Works with
+Pelican 1.0.0-rc.4 or a later 1.x, any theme. Works on its own.

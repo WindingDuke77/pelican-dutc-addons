@@ -1,0 +1,16 @@
+{
+    "id": "dutc-files",
+    "name": "DUTC Files",
+    "author": "WindingDuke77",
+    "version": "1.0.0",
+    "description": "File manager extras: a 7-day trash, Git clone and pull, Quick Access, a folder tree, folder upload, hidden files and SFTP details",
+    "category": "plugin",
+    "url": "https://github.com/WindingDuke77/pelican-dutc-addons",
+    "update_url": "",
+    "namespace": "WindingDuke77\\DutcFiles",
+    "class": "DutcFilesPlugin",
+    "panels": null,
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}

@@ -1,0 +1,101 @@
+<?php
+
+// Checks for the rules that decide which addresses, paths, log text and branding values get through.
+// Runs against a Pelican install's autoloader (for the Laravel and Filament base classes) with this repo's code:
+//   php tests/run.php /var/www/pelican      (deploy.sh runs it before every deploy)
+
+use WindingDuke77\DutcGames\Models\LibraryMod;
+use WindingDuke77\DutcAdmin\Models\RedactionRule;
+use WindingDuke77\DutcFiles\Filament\Server\Widgets\FolderTree;
+use WindingDuke77\DutcFiles\Services\GitImporter;
+use WindingDuke77\DutcPanel\Whitelabel;
+
+$panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
+$loader = require "$panel/vendor/autoload.php";
+foreach (['dutc-theme' => 'DutcTheme', 'dutc-files' => 'DutcFiles', 'dutc-servers' => 'DutcServers', 'dutc-admin' => 'DutcAdmin', 'dutc-panel' => 'DutcPanel', 'dutc-network' => 'DutcNetwork', 'dutc-metrics' => 'DutcMetrics', 'dutc-games' => 'DutcGames'] as $dir => $namespace) {
+    $loader->setPsr4("WindingDuke77\\$namespace\\", __DIR__ . "/../plugins/$dir/src/");
+}
+
+$failed = 0;
+$check = function (string $name, mixed $actual, mixed $expected) use (&$failed): void {
+    if ($actual !== $expected) {
+        $failed++;
+        echo "FAIL $name\n  expected " . var_export($expected, true) . "\n  got      " . var_export($actual, true) . "\n";
+    }
+};
+
+// Git: only https archives from the three hosts, no credentials, ports, queries or path tricks.
+$archive = fn (string $url, string $branch = 'main') => GitImporter::parse($url, $branch)['archive'] ?? null;
+$check('github', $archive('https://github.com/pelican-eggs/minecraft'), 'https://codeload.github.com/pelican-eggs/minecraft/zip/refs/heads/main');
+$check('github .git and branch path', $archive('https://github.com/a/b.git', 'feature/x'), 'https://codeload.github.com/a/b/zip/refs/heads/feature/x');
+$check('github name', GitImporter::parse('https://github.com/a/b.git', 'main')['name'] ?? null, 'b');
+$check('gitlab subgroup', $archive('https://gitlab.com/g/sub/p'), 'https://gitlab.com/g/sub/p/-/archive/main/p-main.zip');
+$check('codeberg', $archive('https://codeberg.org/a/b', 'dev'), 'https://codeberg.org/a/b/archive/dev.zip');
+foreach ([
+    'http' => ['http://github.com/a/b', 'main'],
+    'other host' => ['https://evil.example/a/b', 'main'],
+    'credentials' => ['https://user:pw@github.com/a/b', 'main'],
+    'port' => ['https://github.com:8443/a/b', 'main'],
+    'query' => ['https://github.com/a/b?x=1', 'main'],
+    'dot dot segment' => ['https://github.com/../b', 'main'],
+    'github deep path' => ['https://github.com/a/b/c', 'main'],
+    'one segment' => ['https://github.com/a', 'main'],
+    'branch climbs' => ['https://github.com/a/b', '../x'],
+    'branch dot dot' => ['https://github.com/a/b', 'a..b'],
+    'branch space' => ['https://github.com/a/b', 'a b'],
+] as $name => [$url, $branch]) {
+    $check("git refuses $name", GitImporter::parse($url, $branch), null);
+}
+
+// Mod paths may not climb out of the server folder.
+foreach (['mods', 'plugins/sub', 'x.jar', 'a..b'] as $ok) {
+    $check("safePath allows $ok", LibraryMod::safePath($ok), true);
+}
+foreach (['', '..', '../x', 'a/../b', 'a/..', '/etc', 'a\\b', "a\0b"] as $bad) {
+    $check('safePath refuses ' . json_encode($bad), LibraryMod::safePath($bad), false);
+}
+
+// Folder tree paths come from the browser.
+$clean = (new ReflectionMethod(FolderTree::class, 'clean'))->getClosure((new ReflectionClass(FolderTree::class))->newInstanceWithoutConstructor());
+$check('tree keeps plain path', $clean('/world/region/'), 'world/region');
+$check('tree root', $clean(''), '');
+foreach (['../x', 'a/../b', 'a/./b', "a\0"] as $bad) {
+    $check('tree refuses ' . json_encode($bad), $clean($bad), null);
+}
+
+// Redaction: every string, however nested, and it fails closed when a pattern errors.
+$rules = [['pattern' => 'password=\S+', 'replacement' => 'password=[redacted]']];
+$check('redacts', RedactionRule::apply('login password=hunter2 now', $rules), 'login password=[redacted] now');
+$check('redacts nested', RedactionRule::apply(['a' => ['b' => 'password=x'], 'n' => 5], $rules), ['a' => ['b' => 'password=[redacted]'], 'n' => 5]);
+$check('redacts text that is not valid UTF-8', RedactionRule::apply("say \xff password=hunter2", $rules), "say \xff password=[redacted]");
+ini_set('pcre.jit', '0');
+ini_set('pcre.backtrack_limit', '100');
+$check('fails closed on a regex error', RedactionRule::apply(str_repeat('ab ', 500) . '!=', [['pattern' => '(\w+\s?)+=', 'replacement' => '[redacted]']]), '[redacted]');
+
+// Whitelabel: only a full #rrggbb becomes CSS, so nothing typed into .env can break out of the style tag.
+$check('colour css', str_contains(Whitelabel::colourCss('#3b82f6'), '--primary-500:oklch('), true);
+foreach (['red', '#fff', '#3b82f6;}</style><script>', null] as $bad) {
+    $check('colour refuses ' . json_encode($bad), Whitelabel::colourCss($bad), '');
+}
+$check('footer default', Whitelabel::footerText(null, 'Jess Panel', 2026), '© 2026 Jess Panel');
+$check('footer year', Whitelabel::footerText('Hosted by Jess {year}', 'x', 2027), 'Hosted by Jess 2027');
+
+// Subdomain pairs: the address record DNS gets must be a real public-style address of the right family.
+$check('pair A', \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', '203.0.113.10'), ['type' => 'A', 'name' => 'j.example.com', 'content' => '203.0.113.10']);
+$check('pair AAAA', \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', '2001:db8::1')['type'] ?? null, 'AAAA');
+foreach (['0.0.0.0', '::', 'node.example.com', '', null] as $bad) {
+    $check('pair refuses ' . json_encode($bad), \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', $bad), null);
+}
+
+// Per-egg record rules (Admin, Subdomain Records): auto follows the egg's SRV feature, anything unknown acts as auto.
+$plan = fn (string $rule, ?string $egg) => \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::planFor($rule, $egg);
+$check('rule auto, Minecraft egg', $plan('auto', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
+$check('rule auto, plain egg', $plan('auto', null), ['main' => 'address', 'srv' => null]);
+$check('rule A only', $plan('address', '_minecraft._tcp'), ['main' => 'address', 'srv' => null]);
+$check('rule A + chosen SRV', $plan('srv:_rust._udp', null), ['main' => 'address', 'srv' => '_rust._udp']);
+$check('rule CNAME', $plan('cname', '_minecraft._tcp'), ['main' => 'cname', 'srv' => null]);
+$check('rule empty srv acts as auto', $plan('srv:', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
+$check('rule unknown acts as auto', $plan('something', null), ['main' => 'address', 'srv' => null]);
+
+echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
+exit($failed ? 1 : 0);

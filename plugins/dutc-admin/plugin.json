@@ -1,0 +1,18 @@
+{
+    "id": "dutc-admin",
+    "name": "DUTC Admin",
+    "author": "WindingDuke77",
+    "version": "1.0.0",
+    "description": "Admin tools: locations for nodes, and a migrator that brings users, nodes, eggs and servers over from Pterodactyl or another Pelican",
+    "category": "plugin",
+    "url": "https://github.com/WindingDuke77/pelican-dutc-addons",
+    "update_url": "",
+    "namespace": "WindingDuke77\\DutcAdmin",
+    "class": "DutcAdminPlugin",
+    "panels": [
+        "admin"
+    ],
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}

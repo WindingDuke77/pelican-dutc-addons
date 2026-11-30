@@ -1,0 +1,21 @@
+<?php
+
+return [
+    // Branding, written by Admin, Branding. The name, logo and favicon also live in Pelican's own APP_NAME, APP_LOGO
+    // and APP_FAVICON; uploaded files are kept as paths on the public disk, so the page can show and replace them.
+    'logo_file' => env('WHITELABEL_LOGO_FILE'),
+    'logo_dark_file' => env('WHITELABEL_LOGO_DARK_FILE'),
+    'favicon_file' => env('WHITELABEL_FAVICON_FILE'),
+    'logo_dark' => env('WHITELABEL_LOGO_DARK'),
+    'logo_height' => env('WHITELABEL_LOGO_HEIGHT'),
+    'primary' => env('WHITELABEL_PRIMARY'),
+    'footer_text' => env('WHITELABEL_FOOTER_TEXT'),
+    'footer_url' => env('WHITELABEL_FOOTER_URL'),
+    'powered_by' => (bool) env('WHITELABEL_POWERED_BY', true),
+
+    // The email log keeps this many days of entries.
+    'email_log_days' => (int) env('DUTC_EMAIL_LOG_DAYS', 30),
+
+    // A send with no delivery confirmation after this many minutes shows as failed.
+    'email_confirm_minutes' => (int) env('DUTC_EMAIL_CONFIRM_MINUTES', 5),
+];

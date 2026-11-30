@@ -1,0 +1,19 @@
+{
+    "id": "dutc-metrics",
+    "name": "DUTC Metrics",
+    "author": "WindingDuke77",
+    "version": "1.0.0",
+    "description": "Fleet metrics for admins (usage, peaks and headroom by node, egg, tag and location) and a usage history page on every server",
+    "category": "plugin",
+    "url": "https://github.com/WindingDuke77/pelican-dutc-addons",
+    "update_url": "",
+    "namespace": "WindingDuke77\\DutcMetrics",
+    "class": "DutcMetricsPlugin",
+    "panels": [
+        "admin",
+        "server"
+    ],
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}

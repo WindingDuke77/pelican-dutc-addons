@@ -1,0 +1,34 @@
+# Pushing a tag such as v1.0.0 builds one zip per add-on and publishes them as a GitHub release.
+# Each zip imports in Pelican under Admin, Plugins, Import.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build one zip per add-on
+        run: |
+          mkdir dist
+          for dir in plugins/*/; do
+            id=$(basename "$dir")
+            # LICENSE and NOTICE go in every zip, so the credit travels with each add-on.
+            git archive --format=tar --prefix="$id/" "HEAD:plugins/$id" > "dist/$id.tar"
+            mkdir -p "tmp/$id" && cp LICENSE NOTICE.md "tmp/$id/"
+            tar -rf "dist/$id.tar" -C tmp "$id/LICENSE" "$id/NOTICE.md"
+            (cd dist && mkdir "$id" && tar -xf "$id.tar" && zip -qr "$id-${GITHUB_REF_NAME}.zip" "$id" && rm -rf "$id" "$id.tar")
+          done
+          ls -l dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "DUTC add-ons $GITHUB_REF_NAME" --generate-notes

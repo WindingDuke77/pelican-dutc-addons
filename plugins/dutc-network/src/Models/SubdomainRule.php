@@ -1,0 +1,19 @@
+<?php
+
+namespace WindingDuke77\DutcNetwork\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The DNS records a subdomain gets for servers of one egg, set in Admin, Subdomain Records and used by the
+ * Subdomains plugin. `records` is one of: auto, address, cname, or srv:<service> (for example srv:_minecraft._tcp),
+ * which means an A record plus that SRV record.
+ */
+class SubdomainRule extends Model
+{
+    public const AUTO = 'auto';
+
+    protected $table = 'dutc_subdomain_rules';
+
+    protected $fillable = ['egg_id', 'records'];
+}

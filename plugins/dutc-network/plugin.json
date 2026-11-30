@@ -1,0 +1,19 @@
+{
+    "id": "dutc-network",
+    "name": "DUTC Network",
+    "author": "WindingDuke77",
+    "version": "1.0.0",
+    "description": "Network: Central Gateways for custom domains, Firewall Health, and per-egg DNS records (A plus SRV) for the Subdomains plugin",
+    "category": "plugin",
+    "url": "https://github.com/WindingDuke77/pelican-dutc-addons",
+    "update_url": "",
+    "namespace": "WindingDuke77\\DutcNetwork",
+    "class": "DutcNetworkPlugin",
+    "panels": [
+        "admin",
+        "server"
+    ],
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}
