@@ -26,6 +26,9 @@ class ModLibrary extends Page
 
     protected string $view = 'dutc-games::mod-library';
 
+    // After Pelican's own pages (see GamePage).
+    protected static ?int $navigationSort = 20;
+
     public static function getNavigationLabel(): string
     {
         return 'Mod Library';

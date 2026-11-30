@@ -7,7 +7,7 @@
                 @endif
                 {{ $server->name }}
             </span>
-            <span class="slate-summary-addr">{{ $server->allocation?->alias ?: $server->allocation?->address }}</span>
+            <span class="slate-summary-addr">{{ $address }}</span>
         </div>
         <span class="slate-pill slate-{{ $tone }}">
             <span class="slate-dot"><span></span></span>{{ $statusLabel }}

@@ -36,10 +36,7 @@ class FavouritesProvider extends ServiceProvider
                 return;
             }
 
-            // The query builder (not raw SQL) so a DB_PREFIX is applied.
-            $table->defaultSort(fn (Builder $query): Builder => $query
-                ->orderByDesc(FavouriteServer::query()->selectRaw('count(*)')->whereColumn('server_id', 'servers.id')->where('user_id', user()?->id ?? 0))
-                ->orderBy('servers.id'));
+            $table->defaultSort(fn (Builder $query): Builder => self::favouritesFirst($query));
         });
 
         // Pelican shows its own Kill only while a server is stopping, so this covers the rest.
@@ -89,5 +86,20 @@ class FavouritesProvider extends ServiceProvider
                 })();
             </script>
             HTML);
+    }
+
+    /** The server list with this user's favourites first, then by id. */
+    public static function favouritesFirst(Builder $query): Builder
+    {
+        // Pelican lists servers with distinct('servers.id'), which PostgreSQL runs as DISTINCT ON, and that must lead
+        // the ORDER BY. There the de-duplicated list becomes a subquery, so it can be sorted any way.
+        if ($query->getQuery()->distinct && $query->getConnection()->getDriverName() === 'pgsql') {
+            $query->setQuery($query->getModel()->newQueryWithoutScopes()->getQuery()->fromSub($query->getQuery()->clone(), 'servers'));
+        }
+
+        // The query builder (not raw SQL) so a DB_PREFIX is applied.
+        return $query
+            ->orderByDesc(FavouriteServer::query()->selectRaw('count(*)')->whereColumn('server_id', 'servers.id')->where('user_id', user()?->id ?? 0))
+            ->orderBy('servers.id');
     }
 }

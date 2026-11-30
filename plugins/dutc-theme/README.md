@@ -18,7 +18,8 @@ keeps Pelican's own look.
 
 ## Install
 Admin, Plugins, Import, pick `dutc-theme.zip`, then Install. The panel builds the theme's CSS (needs Node.js and yarn
-on the panel host; the Docker image has them). Then choose it in Admin, Settings, Default theme.
+on the panel host; the Docker image has them). Then choose it in Admin, Settings, Default theme. On Docker, a new panel
+image comes without the built CSS; the theme rebuilds it on the queue worker after the next page view.
 
 ## Works with
 Pelican 1.0.0-rc.4 or a later 1.x. Works on its own. With DUTC Servers installed the cards show favourite stars.

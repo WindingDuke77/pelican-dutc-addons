@@ -12,11 +12,13 @@ use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
 use App\Enums\ContainerStatus;
 use App\Models\Server;
+use App\Services\Helpers\PluginService;
 use App\Services\Helpers\ThemeService;
 use Filament\Panel;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Cache;
 
 class DutcThemePlugin implements HasTheme
 {
@@ -102,12 +104,26 @@ class DutcThemePlugin implements HasTheme
         $entry = 'plugins/dutc-theme/resources/css/slate.css';
 
         // A new Docker image replaces public/build without rebuilding plugins; Vite would then throw on every page.
-        // Without the built CSS the panel still works, just unstyled, until Admin, Plugins, Update or yarn build.
-        $manifest = public_path('build/manifest.json');
+        // Without the built CSS the panel still works, just unstyled, until the rebuild below finishes.
+        // static: the queued closure below must not carry this plugin object along.
+        $built = static fn (): bool => is_file($manifest = public_path('build/manifest.json')) && str_contains((string) file_get_contents($manifest), "\"$entry\"");
 
-        return is_file(public_path('hot')) || (is_file($manifest) && str_contains((string) file_get_contents($manifest), "\"$entry\""))
-            ? $entry
-            : null;
+        if (is_file(public_path('hot')) || $built()) {
+            return $entry;
+        }
+
+        // Rebuild in the background, as Install does (yarn build by the queue worker); at most once an hour, and
+        // never on the sync queue, where it would hold up this page for minutes. A build that worked clears the
+        // hour, so the next new container (another image update) rebuilds straight away too.
+        if (config('queue.default') !== 'sync' && Cache::add('dutc-theme.rebuild-assets', true, now()->addHour())) {
+            dispatch(static function () use ($built) {
+                if (app(PluginService::class)->buildAssets() && $built()) {
+                    Cache::forget('dutc-theme.rebuild-assets');
+                }
+            });
+        }
+
+        return null;
     }
 
     public function getThemeRenderHooks(): array

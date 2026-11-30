@@ -7,6 +7,7 @@ use App\Models\Node;
 use App\Models\Server;
 use Illuminate\Support\Facades\DB;
 use WindingDuke77\DutcAdmin\Models\Location;
+use WindingDuke77\DutcAdmin\Providers\DutcAdminPluginProvider;
 
 /** Reads the samples for the pages. Admins only see servers on the nodes their role may use. */
 final class Fleet
@@ -194,11 +195,20 @@ final class Fleet
         };
     }
 
+    /**
+     * Whether DUTC Admin (which has the locations) is installed and enabled. Pelican autoloads every add-on on disk,
+     * even disabled or uninstalled ones, so the class existing says nothing; its provider is only loaded when enabled.
+     */
+    public static function hasLocations(): bool
+    {
+        return app()->providerIsLoaded(DutcAdminPluginProvider::class);
+    }
+
     /** Locations come from DUTC Admin, when it is installed; a node is in at most one. */
     private static function locations(): callable
     {
         $of = [];
-        foreach (class_exists(Location::class) ? Location::query()->with('nodes')->get() : [] as $location) {
+        foreach (self::hasLocations() ? Location::query()->with('nodes')->get() : [] as $location) {
             foreach ($location->nodes as $node) {
                 $of[$node->id] = ['location-' . $location->getKey() => (string) $location->short];
             }

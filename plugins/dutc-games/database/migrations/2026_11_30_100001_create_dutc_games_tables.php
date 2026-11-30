@@ -8,10 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // v1.0.0 used foreignId() here, which MySQL and MariaDB refuse; a failed install left a table behind that
+        // would block the next try (DDL is not rolled back there). Neither table holds anything yet in that case.
+        $this->down();
+
+        // Pelican's servers ids are INT UNSIGNED; MySQL refuses a BIGINT (foreignId) key to them.
+        $server = fn (Blueprint $table) => $table->foreign('server_id')->references('id')->on('servers')->cascadeOnDelete();
+
         // The last backdoor scan, FastDL sync or FiveM install of each server.
-        Schema::create('dutc_games_runs', function (Blueprint $table) {
+        Schema::create('dutc_games_runs', function (Blueprint $table) use ($server) {
             $table->id();
-            $table->foreignId('server_id')->constrained()->cascadeOnDelete();
+            $table->unsignedInteger('server_id');
+            $server($table);
             $table->string('kind', 32);
             $table->string('status', 16);
             $table->json('data')->nullable();
@@ -23,9 +31,10 @@ return new class extends Migration
         });
 
         // Mods installed from CurseForge, so updates and removal know which file is which.
-        Schema::create('dutc_games_installs', function (Blueprint $table) {
+        Schema::create('dutc_games_installs', function (Blueprint $table) use ($server) {
             $table->id();
-            $table->foreignId('server_id')->constrained()->cascadeOnDelete();
+            $table->unsignedInteger('server_id');
+            $server($table);
             $table->string('source', 32);
             $table->unsignedBigInteger('project_id');
             $table->string('name');

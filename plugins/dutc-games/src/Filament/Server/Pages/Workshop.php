@@ -14,7 +14,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use InvalidArgumentException;
-use RuntimeException;
 use Throwable;
 use WindingDuke77\DutcGames\Games;
 use WindingDuke77\DutcGames\Services\Steam;
@@ -33,6 +32,8 @@ class Workshop extends GamePage
     protected static string|BackedEnum|null $navigationIcon = 'tabler-brand-steam';
 
     protected static ?string $navigationLabel = 'Workshop';
+
+    protected bool $nodeDown = false;
 
     protected static function viewPermission(): SubuserPermission
     {
@@ -170,7 +171,8 @@ class Workshop extends GamePage
                     Activity::event('server:file.pull')->property(['directory' => '/' . $folder, 'url' => $url])->log();
                 }
                 $saved[] = $name;
-            } catch (RuntimeException $exception) {
+            } catch (Throwable $exception) {
+                // Node and HTTP errors are not RuntimeExceptions; one failed item must not lose the list of the others.
                 $failed[] = "{$item['title']} ($id): {$exception->getMessage()}";
             }
         }
@@ -199,7 +201,15 @@ class Workshop extends GamePage
     {
         return $table
             ->records(function (int|string $page, int|string $recordsPerPage) {
-                $ids = $this->currentIds();
+                try {
+                    $ids = $this->currentIds();
+                } catch (Throwable $exception) {
+                    // The node is down or not answering: say so instead of an error page.
+                    report($exception);
+                    $this->nodeDown = true;
+
+                    return static::page([], 1, 10);
+                }
                 try {
                     $details = $ids ? app(Steam::class)->details($ids) : [];
                     $missing = 'Not found or private';
@@ -223,8 +233,8 @@ class Workshop extends GamePage
                     ->badge()
                     ->color(fn (string $state) => $state === 'Plain file' ? 'success' : 'gray'),
             ])
-            ->emptyStateHeading('No addons in workshop.lua')
-            ->emptyStateDescription('Use Write workshop.lua to add a collection or addons.')
+            ->emptyStateHeading(fn () => $this->nodeDown ? 'The node did not answer' : 'No addons in workshop.lua')
+            ->emptyStateDescription(fn () => $this->nodeDown ? 'Try again in a minute.' : 'Use Write workshop.lua to add a collection or addons.')
             ->emptyStateIcon('tabler-brand-steam');
     }
 }

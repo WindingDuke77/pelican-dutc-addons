@@ -63,7 +63,9 @@ class SplitterSettings extends Page implements HasSchemas
 
     public function getSubheading(): ?string
     {
-        return 'Owners (and subusers with the Server Splitter permission) can split a server into several. A new server takes its memory, disk and CPU out of the server it came from, runs on the same node and gives it all back when deleted. Servers with unlimited memory or disk cannot be split.';
+        return 'Owners (and subusers with the Server Splitter permission) can split a server into several. A new server takes its memory, disk and CPU out of the server it came from, runs on the same node and gives it all back when deleted. Servers with unlimited memory or disk cannot be split.'
+            // Without this the Save button is simply missing (common on Docker, where .env may be read-only).
+            . (is_writable(App::environmentFilePath()) ? '' : ' The panel cannot write its .env file, so nothing here can be saved: set the DUTC_SPLITTER_ values in the server environment instead.');
     }
 
     public static function canAccess(): bool

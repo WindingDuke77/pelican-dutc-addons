@@ -23,6 +23,11 @@ Each add-on's own README lists its pages, permissions and limits.
 Pelican 1.0.0-rc.4 or a later 1.x (each `plugin.json` asks for `^1.0.0-rc.4`, so Pelican skips them on 2.x instead of
 breaking pages). The theme needs Node.js and yarn on the panel host to build its CSS; the Docker image has them.
 Metrics, the trash clean-up and gateway resyncs need Pelican's scheduler (the cron entry from Pelican's install guide).
+Plugin installs, Backup Explorer, FastDL, the backdoor scanner, e-mails and the theme's rebuild run on Pelican's queue
+worker (the Docker image runs one; on a host it is the `pelican-queue` service from Pelican's guide).
+
+On Docker, a new panel image brings its own built CSS without the theme's. The theme notices and rebuilds it in the
+background on the next page view (a minute or two, unstyled meanwhile), as long as the queue is not `sync`.
 
 ## Install
 Download the zips from the [latest release](https://github.com/WindingDuke77/pelican-dutc-addons/releases), then in
@@ -66,12 +71,12 @@ on Pelican and Filament class names and markup, so check the main pages after a 
 disable that add-on in Admin, Plugins.
 
 ## Known limits
-- Tested on Pelican 1.0.0-rc.4 with SQLite, nginx and php-fpm, one node. Migrations and queries are written for MySQL,
-  MariaDB and PostgreSQL too, but those have not been run.
+- Tested on Pelican 1.0.0-rc.4 with Wings 1.0.0-rc.3: installed on SQLite, MySQL 8.4, MariaDB 10.6 and 10.11 and
+  PostgreSQL 17, on a host (nginx, php-fpm) and in the Docker image behind a reverse proxy and Cloudflare, one node.
+  Each add-on was also tested on its own, disabled and uninstalled. Not tested: more than one node, Firefox and Safari.
+- Behind Cloudflare's proxy a request is cut off after 100 seconds. Git clone, Mod Library, uMod and FiveM installs wait
+  for the node to finish the download, so a very large one can show an error there while the node still completes it.
 - Text added by the add-ons is English only; Pelican's own labels stay translated.
-- Server Splitter, Backup Explorer and the game tools were tested by running their code on temporary servers, not yet
-  by clicking through every form.
-- Central Gateways were tested against a stand-in for Caddy's admin API, not a real Caddy.
 
 ## Licence
 GPL-3.0 (see `LICENSE`) with one additional term under section 7(b): copies and modified versions keep the credit

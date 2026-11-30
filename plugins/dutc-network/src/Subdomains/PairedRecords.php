@@ -7,6 +7,7 @@ use Boy132\Subdomains\Enums\RecordType;
 use Boy132\Subdomains\Enums\SRVServiceType;
 use Boy132\Subdomains\Models\CloudflareDomain;
 use Boy132\Subdomains\Models\Subdomain;
+use Boy132\Subdomains\Providers\SubdomainsPluginProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use WindingDuke77\DutcNetwork\Models\SubdomainRule;
@@ -23,6 +24,15 @@ use RuntimeException;
 final class PairedRecords
 {
     public const COMMENT = 'Paired record for a Pelican subdomain (DUTC Network)';
+
+    /**
+     * The official Subdomains plugin is installed and enabled. Pelican autoloads every plugin on disk, even disabled
+     * or uninstalled ones, so its classes existing says nothing; its provider is only loaded while it is enabled.
+     */
+    public static function subdomainsEnabled(): bool
+    {
+        return app()->providerIsLoaded(SubdomainsPluginProvider::class);
+    }
 
     /** @return list<string> every comment that marks one of our records, the current one first */
     public static function comments(): array

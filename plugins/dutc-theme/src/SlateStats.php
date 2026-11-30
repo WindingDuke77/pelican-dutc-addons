@@ -34,7 +34,19 @@ final class SlateStats
             // null hides the players line on games without a query (no Player Counter, or not set up for this egg).
             'players' => $players ? $players['current_players'] . ' / ' . $players['max_players'] : null,
             'playersShort' => $players ? (string) $players['current_players'] : '--',
+            'address' => self::address($server),
         ];
+    }
+
+    /** The server's primary subdomain when DUTC Network has one for it (as hosting panels often show a domain), else its IP and port. */
+    public static function address(Server $server): string
+    {
+        // Pelican autoloads every add-on on disk, even disabled or uninstalled ones; its provider is only loaded when enabled.
+        $domain = app()->providerIsLoaded(\WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider::class)
+            ? \WindingDuke77\DutcNetwork\Subdomains\ServerAddress::address($server)
+            : null;
+
+        return $domain ?? $server->allocation?->display_address ?? trans('server/dashboard.none');
     }
 
     /** "7.3 GiB" and "18 GiB" become "7.3 / 18 GiB". */
@@ -48,7 +60,7 @@ final class SlateStats
     /** @return array{current_players: int, max_players: int}|null */
     private static function players(Server $server): ?array
     {
-        if (!class_exists(\Boy132\PlayerCounter\Models\GameQuery::class)) {
+        if (!app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
             return null;
         }
 

@@ -12,7 +12,7 @@
                 <span class="slate-server-id">{{ $server->uuid_short }}</span>
             </div>
             <div class="slate-server-addr">
-                <span>{{ $server->allocation?->display_address ?? trans('server/dashboard.none') }}</span>
+                <span>{{ \WindingDuke77\DutcTheme\SlateStats::address($server) }}</span>
                 on {{ $server->node->name }}
             </div>
         </div>

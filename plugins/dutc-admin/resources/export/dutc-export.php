@@ -38,7 +38,8 @@ $pick = function (object $row, string ...$names) {
 
 $rootAdmins = $pelican
     ? $db->table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-        ->where('roles.name', 'Root Admin')->where('model_type', 'like', '%User')->pluck('model_id')->all()
+        // Pelican stores the morph alias "user" (older builds the class name); LIKE is case-sensitive on PostgreSQL.
+        ->where('roles.name', 'Root Admin')->whereIn('model_type', ['user', 'App\\Models\\User'])->pluck('model_id')->all()
     : [];
 
 $users = $db->table('users')->get()->map(fn ($u) => [

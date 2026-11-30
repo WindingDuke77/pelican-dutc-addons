@@ -18,7 +18,8 @@ Each page shows only on servers whose egg fits (by name, tag or feature; see `co
 - **Hytale Mods**: browse CurseForge, then install, update and remove mods. Needs a CurseForge API key in the panel's
   `.env` as `DUTC_GAMES_CURSEFORGE_API_KEY` (the Modpack Manager plugin's key is used when that is not set).
 - **FastDL** (Source games): sync new and changed maps, models, materials and sounds to an S3-compatible bucket. Hidden
-  until `DUTC_GAMES_FASTDL_BUCKET`, `_KEY`, `_SECRET`, `_ENDPOINT` and `_URL` are set in `.env`.
+  until `DUTC_GAMES_FASTDL_BUCKET`, `_KEY`, `_SECRET`, `_ENDPOINT` and `_URL` are set in `.env`. Self-hosted stores
+  such as MinIO, Garage or SeaweedFS also need `DUTC_GAMES_FASTDL_PATH_STYLE=true` and a `_REGION` they accept.
 
 ## Permissions
 Admin, Mods uses the role permission `dutc_mod`. Server pages follow the server's file permissions.

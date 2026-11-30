@@ -15,6 +15,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use WindingDuke77\DutcServers\Filament\Server\Widgets\UsageChart;
+use WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider;
+use WindingDuke77\DutcNetwork\Subdomains\ServerAddress;
 use WindingDuke77\DutcServers\VersionSwitch;
 use Throwable;
 
@@ -71,7 +73,8 @@ class ServerDetails extends Page
                 'Map' => $query['map'] ?? '--',
                 'Players' => $query ? $query['current_players'] . ' / ' . $query['max_players'] . ' players' : '--',
                 'Uptime' => $running ? $this->duration(R::Uptime->getResourceAmount($server)) : '--',
-                'Address' => $server->allocation?->display_address ?? '--',
+                // The primary subdomain when DUTC Network has one (as hosting panels often show a domain), else the IP and port.
+                'Address' => (self::hasNetwork() ? ServerAddress::address($server) : null) ?? $server->allocation?->display_address ?? '--',
                 'Node' => $server->node->name,
                 'ID' => $server->uuid_short,
             ],
@@ -86,7 +89,17 @@ class ServerDetails extends Page
 
     protected function getHeaderActions(): array
     {
-        return [VersionSwitch::action()];
+        // "Primary domain" picks which subdomain is shown as the address (DUTC Network with the Subdomains plugin).
+        return array_filter([self::hasNetwork() ? ServerAddress::chooseAction() : null, VersionSwitch::action()]);
+    }
+
+    /**
+     * DUTC Network installed and enabled. Pelican autoloads every add-on on disk, even disabled or uninstalled ones,
+     * so a class existing says nothing; an add-on's provider is only loaded while it is enabled.
+     */
+    private static function hasNetwork(): bool
+    {
+        return app()->providerIsLoaded(DutcNetworkPluginProvider::class);
     }
 
     /** The server is renamed right here; Pelican's own rename lives on Server Actions (its Settings page). */
@@ -124,7 +137,7 @@ class ServerDetails extends Page
     /** @return array<string, mixed>|null hostname, map and players from the Player Counter add-on, if installed */
     private function query(Server $server): ?array
     {
-        if (!class_exists(\Boy132\PlayerCounter\Models\GameQuery::class)) {
+        if (!app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
             return null;
         }
 

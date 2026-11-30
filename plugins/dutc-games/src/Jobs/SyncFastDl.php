@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
@@ -79,7 +80,8 @@ class SyncFastDl implements ShouldQueue
             foreach ($files as $path => $signature) {
                 if (($before[$path] ?? null) !== $signature) {
                     $response = $daemon->getHttpClient()->withOptions(['stream' => true])
-                        ->get("/api/servers/{$server->uuid}/files/contents", ['file' => "/$game/$path"]);
+                        ->get("/api/servers/{$server->uuid}/files/contents", ['file' => "/$game/$path"])
+                        ->throw(); // else a node error page would be uploaded as the file
                     $disk->writeStream("$prefix/$path", StreamWrapper::getResource($response->toPsrResponse()->getBody()));
                     $uploaded++;
                 }
@@ -93,7 +95,7 @@ class SyncFastDl implements ShouldQueue
             }
         } catch (Throwable $exception) {
             // Remember what did go up, and the old state of the rest, so the next sync carries on from here.
-            Run::finish($this->serverId, 'fastdl', ['game' => $game, 'files' => $done + array_diff_key($before, $done)], 'The sync stopped: ' . $exception->getMessage());
+            Run::finish($this->serverId, 'fastdl', ['game' => $game, 'files' => $done + array_diff_key($before, $done)], self::stopped($exception));
 
             return;
         }
@@ -104,9 +106,15 @@ class SyncFastDl implements ShouldQueue
     public function failed(Throwable $exception): void
     {
         try {
-            Run::finish($this->serverId, 'fastdl', null, 'The sync stopped: ' . $exception->getMessage());
+            Run::finish($this->serverId, 'fastdl', null, self::stopped($exception));
         } catch (Throwable) {
             // The server was deleted while it was syncing.
         }
+    }
+
+    /** Shown on the FastDL page; Pelican's own text for a node that does not answer means nothing to an owner. */
+    private static function stopped(Throwable $exception): string
+    {
+        return 'The sync stopped: ' . ($exception instanceof ConnectionException ? 'the node did not answer. Try again when the server\'s node is back.' : $exception->getMessage());
     }
 }

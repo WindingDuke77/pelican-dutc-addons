@@ -9,8 +9,8 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
-use WindingDuke77\DutcAdmin\Models\Location;
 use WindingDuke77\DutcMetrics\Filament\Admin\Widgets\Breakdown;
+use WindingDuke77\DutcMetrics\Fleet;
 use WindingDuke77\DutcMetrics\Filament\Admin\Widgets\FleetStats;
 use WindingDuke77\DutcMetrics\Filament\Widgets\UsageChart;
 
@@ -50,7 +50,7 @@ class Metrics extends Page
 
     public function content(Schema $schema): Schema
     {
-        $by = class_exists(Location::class) ? ['node', 'location', 'egg', 'tag'] : ['node', 'egg', 'tag'];
+        $by = Fleet::hasLocations() ? ['node', 'location', 'egg', 'tag'] : ['node', 'egg', 'tag'];
         $widgets = [
             FleetStats::class,
             UsageChart::make(['metric' => 'cpu']),

@@ -25,6 +25,9 @@ abstract class GamePage extends Page implements HasTable
 
     protected string $view = 'dutc-games::page';
 
+    // After Pelican's own pages: with no sort a page goes first, and opening the server lands on it, not Console.
+    protected static ?int $navigationSort = 20;
+
     public string $tab = '';
 
     public static function canAccess(): bool

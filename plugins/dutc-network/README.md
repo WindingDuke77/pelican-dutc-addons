@@ -23,7 +23,8 @@ permissions (`dutc_domain` read, create, update and delete).
 
 ## Install
 Admin, Plugins, Import, pick `dutc-network.zip`, then Install. Each gateway needs Caddy 2 with its admin API reachable
-from the panel, and nothing else on that Caddy listening on port 443.
+from the panel, and nothing else on that Caddy listening on port 443. The first visits to a new domain can fail for a
+few seconds while Caddy gets its certificate.
 
 ## Works with
 Pelican 1.0.0-rc.4 or a later 1.x, any theme. Works on its own; Subdomain Records needs the Subdomains plugin.

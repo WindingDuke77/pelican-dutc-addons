@@ -14,18 +14,19 @@ use Illuminate\Support\ServiceProvider;
 use Throwable;
 use WindingDuke77\DutcNetwork\Subdomains\PairedRecords;
 use WindingDuke77\DutcNetwork\Subdomains\PairedSubdomainService;
+use WindingDuke77\DutcNetwork\Subdomains\ServerAddress;
 
 class SubdomainRecordsProvider extends ServiceProvider
 {
     /**
-     * With the official Subdomains plugin installed, a game subdomain gets both the address record and the SRV
-     * record (see PairedRecords). Every plugin's classes can be loaded by boot (Pelican registers them all first),
-     * but the plugin's Cloudflare client may not exist yet: plugins with the same load order boot in install order.
-     * So only the class is checked here, and the client when a record is actually written.
+     * With the official Subdomains plugin installed and enabled, a game subdomain gets both the address record and
+     * the SRV record (see PairedRecords). Every enabled plugin's provider is registered before any boots, but the
+     * plugin's Cloudflare client may not exist yet: plugins with the same load order boot in install order. So only
+     * its provider is checked here, and the client when a record is actually written.
      */
     public function boot(): void
     {
-        if (!class_exists(SubdomainService::class)) {
+        if (!PairedRecords::subdomainsEnabled()) {
             return;
         }
 
@@ -54,8 +55,15 @@ class SubdomainRecordsProvider extends ServiceProvider
 
             $column->description(function ($record): ?string {
                 $allocation = $record instanceof Subdomain ? $record->server?->allocation : null;
+                if (!$allocation) {
+                    return null;
+                }
 
-                return $allocation ? ($record->server->node->subdomain_use_alias && $allocation->ip_alias ? $allocation->ip_alias : $allocation->ip) . ':' . $allocation->port : null;
+                $target = ($record->server->node->subdomain_use_alias && $allocation->ip_alias ? $allocation->ip_alias : $allocation->ip) . ':' . $allocation->port;
+                // With more than one, say which is shown as the server's address (chosen on Server Details).
+                $primary = ServerAddress::subdomains($record->server)->count() > 1 && ServerAddress::primary($record->server)?->id === $record->id;
+
+                return ($primary ? 'Primary domain, points to ' : '') . $target;
             });
         });
 

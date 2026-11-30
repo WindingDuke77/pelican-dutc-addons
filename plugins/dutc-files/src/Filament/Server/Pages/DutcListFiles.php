@@ -234,12 +234,14 @@ class DutcListFiles extends ListFiles
             ->authorize(fn () => (bool) user()?->can(SubuserPermission::FileCreate, $server))
             ->alpineClickHandler("document.getElementById('dutc-folder-input')?.click()");
 
-        $new = ActionGroup::make(array_values(array_filter([
+        // grouped(): with Pelican's icon button style on, every action is made an icon button, and inside a menu
+        // that shows only the icon. Menu rows keep their names whatever the style.
+        $new = ActionGroup::make(array_map(fn (Action $action) => $action->grouped(), array_values(array_filter([
             $labelled('new_file', 'New File'),
             $labelled('new_folder', 'New Folder'),
             $uploadFolder,
             $labelled('uploadURL', 'Download from URL'),
-        ])))->label('New')->icon(TablerIcon::Plus)->button()->color('gray');
+        ]))))->label('New')->icon(TablerIcon::Plus)->button()->color('gray');
 
         // Show or hide dot files, remembered in this browser; dutc-files' style hook does the hiding.
         $hidden = Action::make('dutc_hidden')
@@ -316,6 +318,7 @@ class DutcListFiles extends ListFiles
                     TextInput::make('folder')->label('Folder name')->helperText('Leave empty to use the repository name.')->maxLength(255),
                 ])
                 ->modalSubmitActionLabel('Clone')
+                ->grouped() // a menu row with its name, whatever the button style (see the New menu)
                 ->action(function (array $data) use ($server) {
                     $this->runGit(fn () => app(GitImporter::class)->clone($server, $this->path, $data['url'], $data['branch'], $data['folder'] ?? null), 'Cloned ' . $data['url']);
                 }),
@@ -328,6 +331,7 @@ class DutcListFiles extends ListFiles
                 ->requiresConfirmation()
                 ->modalHeading('Pull the latest copy?')
                 ->modalDescription($repo ? "Downloads the latest {$repo->branch} of {$repo->url}. This folder goes to the trash first, so local changes can be restored for " . Trash::DAYS . ' days.' : null)
+                ->grouped()
                 ->action(function () use ($server, $repo) {
                     $this->runGit(fn () => app(GitImporter::class)->pull($server, $repo, user()), 'Pulled the latest ' . $repo?->branch);
                 }),

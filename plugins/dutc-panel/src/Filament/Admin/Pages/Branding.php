@@ -8,6 +8,7 @@ use App\Traits\EnvironmentWriterTrait;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -52,7 +53,9 @@ class Branding extends Page implements HasSchemas
 
     public function getSubheading(): ?string
     {
-        return 'Your name, logos, colour and footer on every page, the login page and e-mails.';
+        return 'Your name, logos, colour and footer on every page, the login page and e-mails.'
+            // Without this the Save button is simply missing (common on Docker, where .env may be read-only).
+            . (is_writable(App::environmentFilePath()) ? '' : ' The panel cannot write its .env file, so nothing here can be saved: set the WHITELABEL_ values in the server environment instead.');
     }
 
     public function mount(): void
@@ -71,31 +74,36 @@ class Branding extends Page implements HasSchemas
             ->directory('whitelabel')
             ->visibility('public');
 
+        // A value set in the server environment (Docker) wins over .env, so it is shown but cannot be edited here.
+        $env = fn (Field $field): Field => ProcessEnv::only(array_flip(self::FILES[$field->getName()] ?? [$field->getName()]))
+            ? $field->disabled()->hint('Set by the server environment')->hintIcon('tabler-lock')
+            : $field;
+
         return $schema
             ->statePath('data')
             ->disabled(fn () => !$this->canSave())
             ->components([
                 Section::make('Name and logo')->columns()->schema([
-                    TextInput::make('APP_NAME')->label('Panel name')->required()->maxLength(191)
-                        ->helperText('Shown in the browser tab, the sidebar when there is no logo, and e-mails.'),
-                    TextInput::make('WHITELABEL_LOGO_HEIGHT')->label('Logo height')->placeholder('2rem')
-                        ->regex('/^\d+(\.\d+)?(rem|px)$/')->helperText('For example 2rem or 40px.'),
-                    $upload('logo', 'Logo')->helperText('PNG, JPG, WebP or GIF, up to 2 MB. Empty shows the panel name.'),
-                    $upload('logo_dark', 'Logo for dark mode')->helperText('Optional. Used in dark mode instead of the logo.'),
-                    $upload('favicon', 'Browser tab icon', [...self::IMAGES, 'image/x-icon', 'image/vnd.microsoft.icon'])
-                        ->helperText('ICO or PNG, square. Empty uses Pelican\'s icon.'),
+                    $env(TextInput::make('APP_NAME')->label('Panel name')->required()->maxLength(191)
+                        ->helperText('Shown in the browser tab, the sidebar when there is no logo, and e-mails.')),
+                    $env(TextInput::make('WHITELABEL_LOGO_HEIGHT')->label('Logo height')->placeholder('2rem')
+                        ->regex('/^\d+(\.\d+)?(rem|px)$/')->helperText('For example 2rem or 40px.')),
+                    $env($upload('logo', 'Logo')->helperText('PNG, JPG, WebP or GIF, up to 2 MB. Empty shows the panel name.')),
+                    $env($upload('logo_dark', 'Logo for dark mode')->helperText('Optional. Used in dark mode instead of the logo.')),
+                    $env($upload('favicon', 'Browser tab icon', [...self::IMAGES, 'image/x-icon', 'image/vnd.microsoft.icon'])
+                        ->helperText('ICO or PNG, square. Empty uses Pelican\'s icon.')),
                 ]),
                 Section::make('Colour')->schema([
-                    ColorPicker::make('WHITELABEL_PRIMARY')->label('Brand colour')->hex()->regex('/^#[0-9a-fA-F]{6}$/')
-                        ->helperText('Buttons, links and highlights. Empty keeps the theme\'s colour.'),
+                    $env(ColorPicker::make('WHITELABEL_PRIMARY')->label('Brand colour')->hex()->regex('/^#[0-9a-fA-F]{6}$/')
+                        ->helperText('Buttons, links and highlights. Empty keeps the theme\'s colour.')),
                 ]),
                 Section::make('Footer')->columns()->schema([
-                    TextInput::make('WHITELABEL_FOOTER_TEXT')->label('Footer text')->maxLength(191)
-                        ->placeholder('© {year} ' . config('app.name'))->helperText('{year} becomes the current year.'),
-                    TextInput::make('WHITELABEL_FOOTER_URL')->label('Footer link')->url()->rule('starts_with:https://,http://')->maxLength(255)
-                        ->placeholder('https://example.com')->helperText('Optional. Where the footer text links to.'),
-                    Toggle::make('WHITELABEL_POWERED_BY')->label('Show "Powered by Pelican"')->columnSpanFull()
-                        ->helperText('A credit to Pelican, the free software (AGPL-3.0) the panel runs on.'),
+                    $env(TextInput::make('WHITELABEL_FOOTER_TEXT')->label('Footer text')->maxLength(191)
+                        ->placeholder('© {year} ' . config('app.name'))->helperText('{year} becomes the current year.')),
+                    $env(TextInput::make('WHITELABEL_FOOTER_URL')->label('Footer link')->url()->rule('starts_with:https://,http://')->maxLength(255)
+                        ->placeholder('https://example.com')->helperText('Optional. Where the footer text links to.')),
+                    $env(Toggle::make('WHITELABEL_POWERED_BY')->label('Show "Powered by Pelican"')->columnSpanFull()
+                        ->helperText('A credit to Pelican, the free software (AGPL-3.0) the panel runs on.')),
                 ]),
             ]);
     }

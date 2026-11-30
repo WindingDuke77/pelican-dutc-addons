@@ -17,6 +17,8 @@ abstract class ModManagerPage extends GamePage
 {
     protected bool $siteDown = false;
 
+    protected bool $nodeDown = false;
+
     abstract protected function browseLabel(): string;
 
     /** @return array<string, array<string, mixed>> */
@@ -52,7 +54,15 @@ abstract class ModManagerPage extends GamePage
                     }
                 }
 
-                $rows = $this->installedRows();
+                try {
+                    $rows = $this->installedRows();
+                } catch (Throwable $exception) {
+                    // The node is down or not answering: say so instead of an error page.
+                    report($exception);
+                    $this->nodeDown = true;
+
+                    return new LengthAwarePaginator([], 0, 10, 1);
+                }
                 if (filled($search)) {
                     $rows = array_filter($rows, fn ($row) => str_contains(mb_strtolower($row['name'] . ' ' . $row['detail']), mb_strtolower($search)));
                 }
@@ -96,8 +106,8 @@ abstract class ModManagerPage extends GamePage
                     ->authorize(fn () => $this->can(SubuserPermission::FileDelete))
                     ->action(fn (array $record) => $this->attempt(fn () => $this->removeRow($record), "Could not remove {$record['name']}")),
             ])
-            ->emptyStateHeading(fn () => $browsing() ? ($this->siteDown ? 'The site did not answer' : 'Nothing found') : 'Nothing installed yet')
-            ->emptyStateDescription(fn () => $browsing() ? ($this->siteDown ? 'Try again in a minute.' : 'Try other words.') : 'Find something to install in ' . $this->browseLabel() . '.')
+            ->emptyStateHeading(fn () => $browsing() ? ($this->siteDown ? 'The site did not answer' : 'Nothing found') : ($this->nodeDown ? 'The node did not answer' : 'Nothing installed yet'))
+            ->emptyStateDescription(fn () => $browsing() ? ($this->siteDown ? 'Try again in a minute.' : 'Try other words.') : ($this->nodeDown ? 'Try again in a minute.' : 'Find something to install in ' . $this->browseLabel() . '.'))
             ->emptyStateIcon('tabler-puzzle');
     }
 }

@@ -6,6 +6,7 @@ use App\Facades\Activity;
 use BackedEnum;
 use Illuminate\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 use WindingDuke77\DutcGames\Games;
 use WindingDuke77\DutcGames\Services\Umod;
@@ -29,11 +30,11 @@ class RustPlugins extends ModManagerPage
     public function getSubheading(): string
     {
         $folder = $this->folder();
-        $daemon = Games::daemon($this->server(), 15);
-        $framework = Games::isFolder($daemon, dirname($folder));
+        // Unknown (node not answering) gives no hint; the table says the node did not answer.
+        $installed = $this->framework()['installed'] ?? true;
 
         return "Plugins from uMod, saved in $folder. Oxide and Carbon load new and changed plugins by themselves, so a restart is not needed."
-            . ($framework ? '' : ' Neither Oxide nor Carbon seems to be installed yet: choose one as the modding framework on the Startup page and restart the server once.');
+            . ($installed ? '' : ' Neither Oxide nor Carbon seems to be installed yet: choose one as the modding framework on the Startup page and restart the server once.');
     }
 
     protected function browseLabel(): string
@@ -43,11 +44,36 @@ class RustPlugins extends ModManagerPage
 
     private function folder(): string
     {
-        return once(fn () => Games::isFolder(Games::daemon($this->server(), 15), 'carbon') ? 'carbon/plugins' : 'oxide/plugins');
+        return $this->framework()['folder'] ?? 'oxide/plugins';
+    }
+
+    /**
+     * Which framework the server has, from one listing of its top folder per request: a node that hangs then costs
+     * one timeout, not one for each question. Null when the node did not answer.
+     *
+     * @return array{folder: string, installed: bool}|null
+     */
+    private function framework(): ?array
+    {
+        return once(function (): ?array {
+            try {
+                $top = collect(Games::list(Games::daemon($this->server(), 15), ''));
+            } catch (Throwable) {
+                return null;
+            }
+            $folder = fn (string $name) => $top->contains(fn ($entry) => ($entry['name'] ?? null) === $name && !($entry['file'] ?? true));
+
+            return ['folder' => $folder('carbon') ? 'carbon/plugins' : 'oxide/plugins', 'installed' => $folder('carbon') || $folder('oxide')];
+        });
     }
 
     protected function installedRows(): array
     {
+        // The node already did not answer this request: say so now rather than wait for another timeout.
+        if ($this->framework() === null) {
+            throw new RuntimeException('The node did not answer.');
+        }
+
         $daemon = Games::daemon($this->server(), 15);
         $files = collect(Games::list($daemon, $this->folder()))
             ->filter(fn ($entry) => ($entry['file'] ?? false) && str_ends_with((string) $entry['name'], '.cs') && Umod::validName(substr((string) $entry['name'], 0, -3)))

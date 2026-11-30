@@ -15,6 +15,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use WindingDuke77\DutcNetwork\Models\SubdomainRule;
+use WindingDuke77\DutcNetwork\Subdomains\PairedRecords;
 
 /** One dropdown per egg for the DNS records its subdomains get, so users never have to pick a record type. */
 class SubdomainRecords extends Page implements HasTable
@@ -50,7 +51,7 @@ class SubdomainRecords extends Page implements HasTable
     /** Only with the official Subdomains plugin installed, for admins who may edit eggs. */
     public static function canAccess(): bool
     {
-        return class_exists(SRVServiceType::class) && (bool) user()?->can('update egg');
+        return PairedRecords::subdomainsEnabled() && (bool) user()?->can('update egg');
     }
 
     /** @return array<string, string> */
