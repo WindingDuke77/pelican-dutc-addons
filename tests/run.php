@@ -77,8 +77,8 @@ $check('colour css', str_contains(Whitelabel::colourCss('#3b82f6'), '--primary-5
 foreach (['red', '#fff', '#3b82f6;}</style><script>', null] as $bad) {
     $check('colour refuses ' . json_encode($bad), Whitelabel::colourCss($bad), '');
 }
-$check('footer default', Whitelabel::footerText(null, 'Jess Panel', 2026), '© 2026 Jess Panel');
-$check('footer year', Whitelabel::footerText('Hosted by Jess {year}', 'x', 2027), 'Hosted by Jess 2027');
+$check('footer default', Whitelabel::footerText(null, 'My Panel', 2026), '© 2026 My Panel');
+$check('footer year', Whitelabel::footerText('Hosted by Example {year}', 'x', 2027), 'Hosted by Example 2027');
 
 // Subdomain pairs: the address record DNS gets must be a real public-style address of the right family.
 $check('pair A', \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', '203.0.113.10'), ['type' => 'A', 'name' => 'j.example.com', 'content' => '203.0.113.10']);
@@ -96,6 +96,34 @@ $check('rule A + chosen SRV', $plan('srv:_rust._udp', null), ['main' => 'address
 $check('rule CNAME', $plan('cname', '_minecraft._tcp'), ['main' => 'cname', 'srv' => null]);
 $check('rule empty srv acts as auto', $plan('srv:', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
 $check('rule unknown acts as auto', $plan('something', null), ['main' => 'address', 'srv' => null]);
+
+// Migrations: Pelican's servers, users, eggs, nodes, allocations and subusers ids are INT UNSIGNED. A BIGINT key
+// (foreignId) to them installs on SQLite and PostgreSQL, but MySQL and MariaDB refuse it, as with 1.0.0's games tables.
+$bigKeys = function (string $code): array {
+    $keys = [];
+    // foreignId('server_id')->...->constrained(): the table is the one named, else the column's name made plural.
+    preg_match_all("/foreignId\('(\w+)'\)(?:->(?!constrained)\w+\([^)]*\))*->constrained\((?:'(\w+)')?/", $code, $found, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+    foreach ($found as [, $column, $table]) {
+        $keys[] = [$column, $table ?? preg_replace('/_id$/', '', $column) . 's'];
+    }
+    // A BIGINT column given its key on a separate line.
+    preg_match_all("/(?:foreignId|unsignedBigInteger|bigInteger)\('(\w+)'\)/", $code, $big);
+    preg_match_all("/foreign\('(\w+)'\)->references\('id'\)->on\('(\w+)'\)/", $code, $found, PREG_SET_ORDER);
+    foreach ($found as [, $column, $table]) {
+        if (in_array($column, $big[1], true)) {
+            $keys[] = [$column, $table];
+        }
+    }
+
+    return array_values(array_filter($keys, fn (array $key) => in_array($key[1], ['servers', 'users', 'eggs', 'nodes', 'allocations', 'subusers'], true)));
+};
+$check('key check catches foreignId to servers', $bigKeys("\$table->foreignId('server_id')->constrained()->cascadeOnDelete();"), [['server_id', 'servers']]);
+$check('key check catches a separate key', $bigKeys("\$table->unsignedBigInteger('user_id');\n\$table->foreign('user_id')->references('id')->on('users');"), [['user_id', 'users']]);
+$check('key check allows BIGINT tables', $bigKeys("\$table->foreignId('backup_id')->constrained('backups'); \$table->foreignId('gateway_id')->constrained('dutc_network_gateways');"), []);
+$check('key check allows INT keys', $bigKeys("\$table->unsignedInteger('server_id');\n\$table->foreign('server_id')->references('id')->on('servers');"), []);
+foreach (glob(__DIR__ . '/../plugins/*/database/migrations/*.php') as $file) {
+    $check('MySQL-safe keys in ' . basename(dirname($file, 3)) . '/' . basename($file), $bigKeys((string) file_get_contents($file)), []);
+}
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

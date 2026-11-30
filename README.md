@@ -30,9 +30,14 @@ On Docker, a new panel image brings its own built CSS without the theme's. The t
 background on the next page view (a minute or two, unstyled meanwhile), as long as the queue is not `sync`.
 
 ## Install
-Download the zips from the [latest release](https://github.com/WindingDuke77/pelican-dutc-addons/releases), then in
+From the [Pelican hub](https://hub.pelican.dev/plugins) (each add-on is listed under its own name, for example
+`dutc-theme`): install it from your panel's Admin, Plugins, and the panel tells you when an update is out.
+
+Or download the zips from the [latest release](https://github.com/WindingDuke77/pelican-dutc-addons/releases), then in
 your panel go to Admin, Plugins, Import, pick a zip and press Install. Update the same way: import the new zip over the
 old one. After installing the theme, choose it in Admin, Settings, Default theme.
+
+The hub reads the `hub/<add-on>` branches of this repository, which each release rebuilds with that add-on alone.
 
 To build a zip yourself from a clone of this repository:
 
@@ -60,7 +65,8 @@ php tests/run.php /var/www/pelican
 php plugins/dutc-servers/tests/checks.php /var/www/pelican
 ```
 Plain PHP checks for the rules that decide what gets through: download addresses, file paths, archive entries, log
-redaction, colours, DNS records, gateway config, metrics maths and the splitter's sums. They use a Pelican install's
+redaction, colours, DNS records, gateway config, metrics maths, the splitter's sums, and that no migration links to
+Pelican's tables with a key type MySQL and MariaDB refuse. They use a Pelican install's
 autoloader. `deploy.sh` runs the shared ones and the add-on's own before every deploy.
 
 ## How they hook into Pelican

@@ -21,8 +21,8 @@ SRC="$ROOT/plugins/$ID"
 [ -f "$SRC/plugin.json" ] || { echo "no plugin called $ID in plugins/"; exit 1; }
 
 # Checks run on the panel host against Pelican's own autoloader, using this copy of the code: the shared ones, then
-# the add-on's own (plugins/<id>/tests/checks.php) if it has any.
-tar -C "$ROOT" -czf - tests plugins | ssh -o BatchMode=yes "$HOST" \
+# the add-on's own (plugins/<id>/tests/checks.php) if it has any. Only tests/run.php goes: anything else in tests/ stays here.
+tar -C "$ROOT" -czf - tests/run.php plugins | ssh -o BatchMode=yes "$HOST" \
   "d=\$(mktemp -d) && tar -xzf - -C \"\$d\" && php \"\$d/tests/run.php\" '$DIR' && { [ ! -f \"\$d/plugins/$ID/tests/checks.php\" ] || php \"\$d/plugins/$ID/tests/checks.php\" '$DIR'; }; s=\$?; rm -rf \"\$d\"; exit \$s"
 
 tar -C "$SRC" -czf - . | ssh -o BatchMode=yes "$HOST" "rm -rf /tmp/deploy-$ID && mkdir -p /tmp/deploy-$ID && tar -xzf - -C /tmp/deploy-$ID"

@@ -1,5 +1,5 @@
-# Pushing a tag such as v1.0.0 builds one zip per add-on and publishes them as a GitHub release.
-# Each zip imports in Pelican under Admin, Plugins, Import.
+# Pushing a tag such as v1.0.0 builds one zip per add-on and publishes them as a GitHub release, then updates the
+# hub/<id> branches the Pelican hub reads. Each zip imports in Pelican under Admin, Plugins, Import.
 name: Release
 
 on:
@@ -32,3 +32,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "DUTC add-ons $GITHUB_REF_NAME" --generate-notes
+
+      # The Pelican hub (hub.pelican.dev) reads one plugin per branch, with its plugin.json at the root. Branch hub/<id>
+      # holds that add-on alone plus LICENSE and NOTICE.md, one commit per release on top of the last.
+      - name: Update the hub branches
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin '+refs/heads/hub/*:refs/remotes/origin/hub/*' || true
+          for dir in plugins/*/; do
+            id=$(basename "$dir")
+            export GIT_INDEX_FILE="$RUNNER_TEMP/hub-$id.index"
+            git read-tree "HEAD:plugins/$id"
+            git update-index --add --cacheinfo "100644,$(git rev-parse HEAD:LICENSE),LICENSE" --cacheinfo "100644,$(git rev-parse HEAD:NOTICE.md),NOTICE.md"
+            tree=$(git write-tree)
+            unset GIT_INDEX_FILE
+            parent=$(git rev-parse -q --verify "refs/remotes/origin/hub/$id" || true)
+            commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "$id $GITHUB_REF_NAME")
+            git push -q origin "$commit:refs/heads/hub/$id"
+          done
