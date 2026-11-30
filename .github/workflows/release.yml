@@ -33,8 +33,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "DUTC add-ons $GITHUB_REF_NAME" --generate-notes
 
-      # The Pelican hub (hub.pelican.dev) reads one plugin per branch, with its plugin.json at the root. Branch hub/<id>
-      # holds that add-on alone plus LICENSE and NOTICE.md, one commit per release on top of the last.
+      # The Pelican hub (hub.pelican.dev) takes one plugin per repository, with its plugin.json at the root. Branch hub/<id>
+      # holds that add-on alone plus LICENSE and NOTICE.md, one commit per release on top of the last. The hub reads the
+      # theme from its branch here; hub-sync.sh copies the others to their own repositories.
       - name: Update the hub branches
         run: |
           git config user.name "github-actions[bot]"

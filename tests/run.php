@@ -125,5 +125,15 @@ foreach (glob(__DIR__ . '/../plugins/*/database/migrations/*.php') as $file) {
     $check('MySQL-safe keys in ' . basename(dirname($file, 3)) . '/' . basename($file), $bigKeys((string) file_get_contents($file)), []);
 }
 
+// The Pelican hub refuses a version whose code names some file and process functions, comments included ("a billing
+// system (WHMCS)" reads as system()). These are the ones it refused in 1.0.2, plus the shell ones.
+$hubBanned = fn (string $code): array => preg_match_all('/\b(system|copy|unlink|fwrite|exec|shell_exec|passthru|proc_open|popen)\s*\(/', $code, $m) ? $m[1] : [];
+$check('hub check catches a comment and a call', $hubBanned("/** for a billing system (WHMCS) */\n@unlink(\$f); File::delete(\$f);"), ['system', 'unlink']);
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../plugins', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (preg_match('/\.(php|js)$/', $file->getFilename())) {
+        $check('hub-safe code in ' . $file->getPathname(), $hubBanned((string) file_get_contents($file->getPathname())), []);
+    }
+}
+
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

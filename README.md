@@ -37,7 +37,10 @@ Or download the zips from the [latest release](https://github.com/WindingDuke77/
 your panel go to Admin, Plugins, Import, pick a zip and press Install. Update the same way: import the new zip over the
 old one. After installing the theme, choose it in Admin, Settings, Default theme.
 
-The hub reads the `hub/<add-on>` branches of this repository, which each release rebuilds with that add-on alone.
+The hub takes one plugin per repository, so it reads each add-on from its own copy, `pelican-<add-on>` (for example
+[pelican-dutc-files](https://github.com/WindingDuke77/pelican-dutc-files)), and the theme from this repository's
+`hub/dutc-theme` branch. Each release rebuilds the `hub/<add-on>` branches with that add-on alone, and `hub-sync.sh`
+copies them to those repositories.
 
 To build a zip yourself from a clone of this repository:
 

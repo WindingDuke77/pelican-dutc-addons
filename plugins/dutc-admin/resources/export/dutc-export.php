@@ -13,7 +13,8 @@
 
 $root = rtrim($argv[1] ?? '', '/');
 if ($root === '' || !is_file("$root/artisan")) {
-    fwrite(STDERR, "Usage: php dutc-export.php /path/to/old/panel > dutc-export.json\n");
+    // error_log goes to stderr on the command line, so the usage never ends up in the export file.
+    error_log('Usage: php dutc-export.php /path/to/old/panel > dutc-export.json');
     exit(1);
 }
 
