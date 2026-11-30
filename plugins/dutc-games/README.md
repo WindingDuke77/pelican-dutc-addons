@@ -28,5 +28,8 @@ Admin, Mods uses the role permission `dutc_mod`. Server pages follow the server'
 Admin, Plugins, Import, pick `dutc-games.zip`, then Install. Workshop downloads need `xz` on the panel host (Docker
 images and most Linux installs have it).
 
+If version 1.0.0 failed to install on MySQL or MariaDB, restart the queue worker first (`systemctl restart
+pelican-queue`, or restart the panel container), then import 1.0.1: the running worker still holds the old migration.
+
 ## Works with
 Pelican 1.0.0-rc.4 or a later 1.x, any theme. Works on its own.
