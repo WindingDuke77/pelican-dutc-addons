@@ -23,7 +23,7 @@
                 <a href="{{ $consoleUrl }}" class="slate-server-name" x-on:click.stop>{{ $server->name }}</a>
                 <span class="slate-server-id">{{ $server->uuid_short }}</span>
             </div>
-            <div class="slate-server-addr">
+            <div class="slate-server-addr" title="{{ $stats['address'] }} on {{ $server->node->name }}">
                 <span>{{ $stats['address'] }}</span>
                 on {{ $server->node->name }}
             </div>
