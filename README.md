@@ -16,6 +16,11 @@ A dark slate theme for [Pelican](https://pelican.dev). Part of
 Only users who see this theme (their choice, or the panel default) get its cards, menu and dark mode. Everyone else
 keeps Pelican's own look.
 
+## Settings
+Admin, Plugins, DUTC Theme, Settings turns the extras on or off: stars, domains and players on server cards (each
+only while the add-on or plugin it uses is enabled), console graphs while a server is off, and notification links
+that open in a new tab.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-theme.zip`, then Install. The panel builds the theme's CSS (needs Node.js and yarn
 on the panel host; the Docker image has them). Then choose it in Admin, Settings, Default theme. On Docker, a new panel

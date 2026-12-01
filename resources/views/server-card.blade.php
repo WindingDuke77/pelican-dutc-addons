@@ -15,7 +15,7 @@
 
     <div class="slate-server-head">
         <span class="slate-dot" title="{{ $stats['statusLabel'] }}"><span></span></span>
-        @if (config('dutc-servers.favourites'))
+        @if (config('dutc-servers.favourites') && config('dutc-theme.favourites'))
             @livewire('dutc-favourite-star', ['server' => $server], key('dutc-star-' . $server->id))
         @endif
         <div class="slate-server-title">

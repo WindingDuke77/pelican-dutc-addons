@@ -42,7 +42,7 @@ final class SlateStats
     public static function address(Server $server): string
     {
         // Pelican autoloads every add-on on disk, even disabled or uninstalled ones; its provider is only loaded when enabled.
-        $domain = app()->providerIsLoaded(\WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider::class)
+        $domain = config('dutc-theme.domains') && app()->providerIsLoaded(\WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider::class)
             ? \WindingDuke77\DutcNetwork\Subdomains\ServerAddress::address($server)
             : null;
 
@@ -60,7 +60,7 @@ final class SlateStats
     /** @return array{current_players: int, max_players: int}|null */
     private static function players(Server $server): ?array
     {
-        if (!app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
+        if (!config('dutc-theme.players') || !app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
             return null;
         }
 

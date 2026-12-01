@@ -34,6 +34,7 @@ class SlateNavigationManager extends NavigationManager
         'server-resource-page' => ['Advanced', 'Resource Limits'],
         'splitter' => ['Advanced', 'Server Splitter'],
         'subdomains' => ['Tools', 'Domains'],
+        'game-subdomains' => ['Tools', 'Subdomains'],
         'players' => ['Tools', null],
         'modpacks' => ['Tools', 'Modpack Manager'],
         'mods' => ['Tools', 'Plugin Manager'],

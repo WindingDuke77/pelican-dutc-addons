@@ -75,6 +75,11 @@
             }
         };
 
+        // Off in Admin, Plugins, DUTC Theme, Settings: notifications stay as Pelican shows them.
+        if (!@js((bool) config('dutc-theme.notification_links'))) {
+            return;
+        }
+
         new MutationObserver((changes) => {
             for (const change of changes) {
                 for (const node of change.addedNodes) {
