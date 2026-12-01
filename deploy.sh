@@ -6,9 +6,9 @@
 #
 # Optional: PELICAN_DIR (default /var/www/pelican), PELICAN_BACKUP_DIR (default /var/backups/pelican).
 # The SSH user needs passwordless sudo and the host needs PHP (Pelican's own). The checks in tests/ run
-# first and stop the deploy if one fails. Before a migration runs, a consistent copy of an SQLite
-# database is saved to PELICAN_BACKUP_DIR.
-# shortcut: MySQL/MariaDB/PostgreSQL panels get no automatic backup here; take one yourself before deploying.
+# first and stop the deploy if one fails. Before a migration runs, the database is saved to PELICAN_BACKUP_DIR:
+# a consistent copy of SQLite, or a pg_dump of PostgreSQL (needs pg_dump on the panel host).
+# shortcut: MySQL/MariaDB panels get no automatic backup here; take one yourself before deploying.
 set -euo pipefail
 
 ID="${1:?usage: PELICAN_HOST=user@host bash deploy.sh <plugin-id>}"
@@ -46,6 +46,12 @@ if [ -d "/tmp/deploy-$ID/database" ]; then
     sudo mkdir -p "$BACKUPS" && sudo chmod 700 "$BACKUPS"
     sudo php -r '$s = new SQLite3($argv[1], SQLITE3_OPEN_READONLY); $d = new SQLite3($argv[2]); $s->backup($d);' "$DB" "$BACKUPS/database-before-$ID-$(date +%Y%m%d-%H%M%S).sqlite"
     sudo sh -c "chmod 600 $BACKUPS/*.sqlite"
+  elif [ "${DRIVER:-}" = pgsql ]; then
+    command -v pg_dump >/dev/null || { echo "pg_dump is not installed; install postgresql-client or back up the database yourself"; exit 1; }
+    sudo mkdir -p "$BACKUPS" && sudo chmod 700 "$BACKUPS"
+    # The panel's own connection settings go to pg_dump on stdin and in its environment, never on a command line.
+    art tinker --execute='$c = config("database.connections." . config("database.default")); echo base64_encode(json_encode([$c["host"], (string) $c["port"], $c["database"], $c["username"], (string) $c["password"]]));' 2>/dev/null | tail -1 \
+      | sudo php -r '[$h, $p, $d, $u, $w] = json_decode(base64_decode(trim(stream_get_contents(STDIN))), true); putenv("PGPASSWORD=$w"); $out = $argv[1]; $cmd = sprintf("pg_dump -Fc -h %s -p %s -U %s -f %s %s", escapeshellarg($h), escapeshellarg($p), escapeshellarg($u), escapeshellarg("$out.part"), escapeshellarg($d)); $status = 1; passthru($cmd, $status); if ($status === 0) { rename("$out.part", $out); chmod($out, 0600); } exit($status);' "$BACKUPS/database-before-$ID-$(date +%Y%m%d-%H%M%S).dump"
   fi
 fi
 

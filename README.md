@@ -50,8 +50,9 @@ git archive --format=zip --prefix=dutc-files/ -o dutc-files.zip HEAD:plugins/dut
 
 ### Over SSH (panel installed on the host)
 `deploy.sh` runs the checks, copies one add-on, installs or updates it, runs its migrations, rebuilds theme assets and
-restarts the queue worker. It needs SSH access with passwordless sudo and PHP on the host. With SQLite it saves a copy of
-the database first; take your own backup on MySQL, MariaDB or PostgreSQL.
+restarts the queue worker. It needs SSH access with passwordless sudo and PHP on the host. Before an add-on with
+migrations, it saves the database: a copy of SQLite, or a `pg_dump` of PostgreSQL (needs `pg_dump` on the host). Take
+your own backup on MySQL or MariaDB.
 
 ```bash
 PELICAN_HOST=admin@panel.example.com bash deploy.sh dutc-files
