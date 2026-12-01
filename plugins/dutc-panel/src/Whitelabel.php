@@ -53,7 +53,9 @@ final class Whitelabel
             $vars .= "--primary-$shade:$value;";
         }
 
-        return "<style>:root{{$vars}--w-accent:{$palette[300]};--w-accent-2:{$palette[400]};}</style>";
+        // :root:root, not :root: it must outrank a theme that sets its variables on html.dark (as the Slate theme does),
+        // whose stylesheet loads after this.
+        return "<style>:root:root{{$vars}--w-accent:{$palette[300]};--w-accent-2:{$palette[400]};}</style>";
     }
 
     /** The footer line: {year} becomes the current year; empty means Pelican's own "© year name". */

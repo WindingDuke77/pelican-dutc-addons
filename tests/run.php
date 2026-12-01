@@ -74,6 +74,8 @@ $check('fails closed on a regex error', RedactionRule::apply(str_repeat('ab ', 5
 
 // Whitelabel: only a full #rrggbb becomes CSS, so nothing typed into .env can break out of the style tag.
 $check('colour css', str_contains(Whitelabel::colourCss('#3b82f6'), '--primary-500:oklch('), true);
+// It must outrank the Slate theme's html.dark variables, or the brand colour never reaches the theme's accent.
+$check('colour css outranks html.dark', str_starts_with(Whitelabel::colourCss('#3b82f6'), '<style>:root:root{'), true);
 foreach (['red', '#fff', '#3b82f6;}</style><script>', null] as $bad) {
     $check('colour refuses ' . json_encode($bad), Whitelabel::colourCss($bad), '');
 }
