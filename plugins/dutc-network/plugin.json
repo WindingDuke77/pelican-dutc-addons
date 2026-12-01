@@ -2,7 +2,7 @@
     "id": "dutc-network",
     "name": "DUTC Network",
     "author": "WindingDuke77",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "Network: Central Gateways for custom domains, Firewall Health, and game subdomains on Cloudflare with per-egg DNS records (A plus SRV)",
     "category": "plugin",
     "url": "https://hub.pelican.dev/plugins/dutc-network",

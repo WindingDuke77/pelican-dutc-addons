@@ -14,6 +14,7 @@ use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use WindingDuke77\DutcNetwork\Filament\Admin\Pages\FirewallHealth;
 use WindingDuke77\DutcNetwork\Filament\Admin\Pages\SubdomainRecords;
+use WindingDuke77\DutcNetwork\Filament\Admin\Resources\Domains\DomainResource;
 use WindingDuke77\DutcNetwork\Filament\Admin\Resources\Gateways\GatewayResource;
 use WindingDuke77\DutcNetwork\Filament\Admin\Resources\Subdomains\SubdomainResource as AdminSubdomainResource;
 use WindingDuke77\DutcNetwork\Filament\Server\Resources\CustomDomains\CustomDomainResource;
@@ -43,6 +44,7 @@ class DutcNetworkPlugin implements HasPluginSettings, Plugin
                 ->resources(array_values(array_filter([
                     $on('gateways') ? GatewayResource::class : null,
                     $on('subdomains') ? AdminSubdomainResource::class : null,
+                    $on('subdomains') ? DomainResource::class : null,
                 ])))
                 ->pages(array_values(array_filter([
                     $on('firewall') ? FirewallHealth::class : null,
@@ -96,7 +98,7 @@ class DutcNetworkPlugin implements HasPluginSettings, Plugin
                         ->helperText('Create one at dash.cloudflare.com, My Profile, API Tokens, with Zone Read and DNS Edit on your domains.')
                         ->columnSpanFull(),
                     TextInput::make('subdomain_limit')->label('Subdomains each server may add')
-                        ->helperText('Change it for one server in Admin, Subdomains, Limits.')
+                        ->helperText('Change it for one server on its admin page, Subdomains tab.')
                         ->numeric()->integer()->minValue(0)->maxValue(100)->required(),
                     TextInput::make('reserved_names')->label('Names nobody may take')->helperText('Separated by commas.'),
                 ]),

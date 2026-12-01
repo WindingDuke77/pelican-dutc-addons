@@ -14,9 +14,10 @@ Network tools for [Pelican](https://pelican.dev). Part of
   connections, hourly and on demand. Ports of UDP-only games are marked as not checked. When the panel and a node share
   a machine, an open result there does not prove the internet can reach it.
 - **Subdomains**: easy addresses such as `play.example.com` for game servers, on Cloudflare. Add your domains in
-  Admin, Subdomains; owners add subdomains on their server's Subdomains page, up to its limit (a default in the
-  settings, or per server in Admin, Subdomains, Limits), and pick which one is shown as the server's address. Records
-  follow the server when its port, IP or egg changes, and go when the subdomain or server does.
+  Admin, Domains. Owners add subdomains on their server's Subdomains page, up to its limit (a default in the
+  settings, or per server on the server's admin page, Subdomains tab, where admins can also add them), and pick which
+  one is shown as the server's address. Admin, Subdomains lists them all. Records follow the server when its port, IP
+  or egg changes, and go when the subdomain or server does.
 - **Subdomain Records**: per egg, which DNS records a subdomain gets, by default an A record plus an SRV record for
   Minecraft and other games with an SRV feature, so players need no port. **Edit records** sets an egg's own A, AAAA,
   CNAME, SRV and TXT records, with placeholders such as `{$subdomain}`, `{$host_ip}`, `{$port}`, `{$port_2}` (the

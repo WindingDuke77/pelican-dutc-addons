@@ -9,7 +9,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -17,7 +16,6 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 use WindingDuke77\DutcNetwork\Filament\Admin\Resources\Subdomains\Pages\ManageSubdomains;
 use WindingDuke77\DutcNetwork\Models\DnsDomain;
@@ -125,77 +123,15 @@ class SubdomainResource extends Resource
             ->emptyStateDescription(fn (): string => match (true) {
                 !Cloudflare::configured() => 'First add a Cloudflare API token in Admin, Plugins, DUTC Network, Settings.',
                 GameSubdomains::inPlugin() > 0 => 'The Subdomains plugin still has some: Move them here with the button above.',
-                !DnsDomain::query()->exists() => 'Add a domain on Cloudflare (Add domain above), then servers can have subdomains under it.',
-                default => 'Server owners add them on their server\'s Subdomains page, up to its limit (Limits above).',
+                !DnsDomain::query()->exists() => 'Add a domain on Cloudflare in Admin, Domains, then servers can have subdomains under it.',
+                default => 'Server owners add them on their server\'s Subdomains page, up to its limit, which is set on the server\'s admin page, Subdomains tab.',
             });
     }
 
-    /** Domains, limits and the move from the Subdomains plugin, above the table. */
+    /** The move from the Subdomains plugin, above the table while it still has subdomains. */
     public static function headerActions(): array
     {
         return [
-            Action::make('addDomain')
-                ->label('Add domain')
-                ->icon('tabler-world-plus')
-                ->visible(fn (): bool => (bool) user()?->can('create dutc_subdomain'))
-                ->modalDescription('A domain on Cloudflare that the token in the settings can edit. It can be a subdomain itself, such as games.example.com.')
-                ->modalWidth('md')
-                ->schema([TextInput::make('name')->label('Domain')->required()->placeholder('example.com')->maxLength(191)])
-                ->action(function (array $data, Action $action): void {
-                    $name = strtolower(trim((string) $data['name'], " .\t\n"));
-                    if (!preg_match('/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/', $name)) {
-                        Notification::make()->title('Enter a domain such as example.com')->danger()->send();
-                        $action->halt();
-                    }
-
-                    try {
-                        DnsDomain::query()->firstOrCreate(['name' => $name], ['zone_id' => app(Cloudflare::class)->zoneFor($name)]);
-                    } catch (Throwable $exception) {
-                        Notification::make()->title('Not added')->body($exception->getMessage())->danger()->persistent()->send();
-                        $action->halt();
-                    }
-
-                    Notification::make()->title("$name added")->success()->send();
-                }),
-            Action::make('removeDomain')
-                ->label('Remove domain')
-                ->icon('tabler-world-minus')
-                ->color('gray')
-                ->visible(fn (): bool => DnsDomain::query()->exists() && (bool) user()?->can('delete dutc_subdomain'))
-                ->modalDescription('Only a domain with no subdomains under it can be removed. Nothing changes on Cloudflare.')
-                ->modalWidth('md')
-                ->schema([Select::make('domain_id')->label('Domain')->required()
-                    ->options(fn (): array => DnsDomain::query()->whereDoesntHave('subdomains')->orderBy('name')->pluck('name', 'id')->all())])
-                ->action(function (array $data): void {
-                    DnsDomain::query()->whereKey($data['domain_id'])->whereDoesntHave('subdomains')->delete();
-                    Notification::make()->title('Domain removed')->success()->send();
-                }),
-            Action::make('limits')
-                ->label('Limits')
-                ->icon('tabler-adjustments')
-                ->color('gray')
-                ->visible(fn (): bool => (bool) user()?->can('update dutc_subdomain'))
-                ->modalHeading('Subdomains per server')
-                ->modalDescription(fn (): string => 'How many subdomains each server\'s users may add. Servers not listed get the default, ' . (int) config('dutc-network.subdomain_limit', 0) . ', set in Admin, Plugins, DUTC Network, Settings.')
-                ->modalWidth('2xl')
-                ->fillForm(fn (): array => ['limits' => DB::table('dutc_subdomain_limits')->orderBy('server_id')->get(['server_id', 'limit'])
-                    ->map(fn ($row) => ['server_id' => $row->server_id, 'limit' => $row->limit])->all()])
-                ->schema([
-                    Repeater::make('limits')->hiddenLabel()->columns(3)->addActionLabel('Add server')->reorderable(false)->schema([
-                        Select::make('server_id')->label('Server')->required()->columnSpan(2)
-                            ->options(fn (): array => Server::query()->orderBy('name')->pluck('name', 'id')->all())->distinct(),
-                        TextInput::make('limit')->numeric()->integer()->minValue(0)->maxValue(100)->required()->default(1),
-                    ]),
-                ])
-                ->action(function (array $data): void {
-                    DB::transaction(function () use ($data): void {
-                        DB::table('dutc_subdomain_limits')->delete();
-                        foreach ($data['limits'] ?? [] as $row) {
-                            DB::table('dutc_subdomain_limits')->updateOrInsert(['server_id' => (int) $row['server_id']], ['limit' => max(0, min(100, (int) $row['limit'])), 'created_at' => now(), 'updated_at' => now()]);
-                        }
-                    });
-                    Notification::make()->title('Limits saved')->success()->send();
-                }),
             Action::make('moveFromPlugin')
                 ->label(fn (): string => 'Move ' . GameSubdomains::inPlugin() . ' from the Subdomains plugin')
                 ->icon('tabler-transfer')

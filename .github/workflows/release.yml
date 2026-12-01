@@ -26,6 +26,11 @@ jobs:
             tar -rf "dist/$id.tar" -C tmp "$id/LICENSE" "$id/NOTICE.md"
             (cd dist && mkdir "$id" && tar -xf "$id.tar" && zip -qr "$id-${GITHUB_REF_NAME}.zip" "$id" && rm -rf "$id" "$id.tar")
           done
+          # The WHMCS module unzips into the WHMCS folder as it is (modules/servers/dutc). Only once it is published.
+          if [ -d whmcs ]; then
+            (cd whmcs && zip -qr "../dist/dutc-whmcs-${GITHUB_REF_NAME}.zip" modules README.md)
+            zip -qj "dist/dutc-whmcs-${GITHUB_REF_NAME}.zip" LICENSE NOTICE.md
+          fi
           ls -l dist
 
       - name: Publish the release
