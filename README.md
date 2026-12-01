@@ -20,6 +20,10 @@ Panel-wide extras for [Pelican](https://pelican.dev): branding, theming, email a
 Branding, Theming and Single Sign-On follow Pelican's `view settings` and `update settings`. Email Templates and
 Emails use the role permissions `dutc_email_template` and `dutc_email`.
 
+## Settings
+Admin, Plugins, DUTC Panel, Settings turns Branding, Theming, Single Sign-On, e-mail templates and the e-mail log on
+or off, and sets how long the log is kept. Saved data is kept while a part is off.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-panel.zip`, then Install.
 

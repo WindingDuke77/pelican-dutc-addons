@@ -24,7 +24,7 @@ final class MailEvents
         $templated = false;
 
         try {
-            $template = is_string($notification) ? EmailTemplate::for($notification, $user?->language) : null;
+            $template = is_string($notification) && config('dutc-panel.email_templates') ? EmailTemplate::for($notification, $user?->language) : null;
 
             if ($template) {
                 // Laravel hands over the panel's own text and link, so a password link stays the one it just made.
@@ -43,6 +43,10 @@ final class MailEvents
             }
         } catch (Throwable $exception) {
             report($exception);
+        }
+
+        if (!config('dutc-panel.email_log')) {
+            return;
         }
 
         try {

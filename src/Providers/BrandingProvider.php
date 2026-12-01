@@ -12,7 +12,11 @@ class BrandingProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $custom = fn (): bool => filled(config('dutc-panel.footer_text')) || filled(config('dutc-panel.footer_url')) || !config('dutc-panel.powered_by');
+        if (!config('dutc-panel.branding')) {
+            return;
+        }
+
+        $custom =fn (): bool => filled(config('dutc-panel.footer_text')) || filled(config('dutc-panel.footer_url')) || !config('dutc-panel.powered_by');
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,

@@ -2,7 +2,7 @@
     "id": "dutc-panel",
     "name": "DUTC Panel",
     "author": "WindingDuke77",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "description": "Panel-wide extras: custom CSS and JavaScript, email templates, an email log and WHMCS single sign-on",
     "category": "plugin",
     "url": "https://hub.pelican.dev/plugins/dutc-panel",
