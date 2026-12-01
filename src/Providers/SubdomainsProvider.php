@@ -2,11 +2,13 @@
 
 namespace WindingDuke77\DutcNetwork\Providers;
 
+use App\Filament\Admin\Resources\Servers\ServerResource;
 use App\Models\Allocation;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\Subuser;
 use Illuminate\Support\ServiceProvider;
+use WindingDuke77\DutcNetwork\Filament\Admin\Resources\Servers\SubdomainsRelationManager;
 use WindingDuke77\DutcNetwork\Models\GameSubdomain;
 use WindingDuke77\DutcNetwork\Subdomains\GameSubdomains;
 
@@ -24,6 +26,9 @@ class SubdomainsProvider extends ServiceProvider
         // viewList, view, create, update and delete in Admin, Roles; owners always, subusers on the server's Users page.
         Role::registerCustomDefaultPermissions('dutc_subdomain');
         Subuser::registerCustomPermissions('dutc_subdomain', ['read', 'create', 'update', 'delete'], 'dutc-network::permissions', 'tabler-world-www');
+
+        // A Subdomains tab on each server's admin page, with the server's limit.
+        ServerResource::registerCustomRelations(SubdomainsRelationManager::class);
     }
 
     public function boot(): void
