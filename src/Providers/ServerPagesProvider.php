@@ -36,12 +36,27 @@ class ServerPagesProvider extends ServiceProvider
 
         // The version switch is on Server Options (Pelican's Startup page) as well as on Server Details.
         // Pelican's form pages share one header action list, so it is limited to Startup.
-        Startup::registerCustomHeaderActions(HeaderActionPosition::Before, VersionSwitch::action(Startup::class));
+        if (config('dutc-servers.version_switch')) {
+            Startup::registerCustomHeaderActions(HeaderActionPosition::Before, VersionSwitch::action(Startup::class));
+        }
 
+        // Each of the rest can be turned off in Admin, Plugins, DUTC Servers, Settings ("Backup and subuser extras").
+        if (!config('dutc-servers.list_extras')) {
+            $this->registerStyles();
+
+            return;
+        }
 
         // Stat boxes above the lists, as in the old panel.
         ListBackups::registerCustomHeaderWidgets(HeaderWidgetPosition::Before, BackupStorage::class);
         ListSubusers::registerCustomHeaderWidgets(HeaderWidgetPosition::Before, SubuserOverview::class);
+
+        $this->registerStyles();
+        $this->registerListColumns();
+    }
+
+    private function registerStyles(): void
+    {
 
         // Layout for this add-on's pages and boxes; colours come from the panel theme.
         FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => <<<'HTML'
@@ -64,7 +79,10 @@ class ServerPagesProvider extends ServiceProvider
                 .dutc-overview-change time, .dutc-overview-empty { opacity: .7; font-size: 12px; }
             </style>
             HTML);
+    }
 
+    private function registerListColumns(): void
+    {
         // The subuser list also shows each subuser's 2FA and when they last did anything on this server.
         // (Pelican's own table hook; a Table::configureUsing column would be replaced by the page's own columns.)
         SubuserResource::modifyTable(function (Table $table): Table {

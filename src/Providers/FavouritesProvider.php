@@ -26,6 +26,15 @@ class FavouritesProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Both can be turned off in Admin, Plugins, DUTC Servers, Settings.
+        if (config('dutc-servers.kill_button')) {
+            $this->registerKill();
+        }
+
+        if (!config('dutc-servers.favourite_servers')) {
+            return;
+        }
+
         // Lets the DUTC Theme know it can show the stars on its cards.
         config(['dutc-servers.favourites' => true]);
 
@@ -39,6 +48,11 @@ class FavouritesProvider extends ServiceProvider
             $table->defaultSort(fn (Builder $query): Builder => self::favouritesFirst($query));
         });
 
+        $this->registerStarLook();
+    }
+
+    private function registerKill(): void
+    {
         // Pelican shows its own Kill only while a server is stopping, so this covers the rest.
         Console::registerCustomHeaderActions(
             HeaderActionPosition::After,
@@ -58,7 +72,10 @@ class FavouritesProvider extends ServiceProvider
                 ->disabled(fn (Console $livewire): bool => $livewire->status !== ContainerStatus::Running || (bool) Filament::getTenant()?->isInConflictState())
                 ->action(fn (Console $livewire) => $livewire->dispatch('setServerState', uuid: Filament::getTenant()?->uuid, state: 'kill')),
         );
+    }
 
+    private function registerStarLook(): void
+    {
         // The star on any theme; the DUTC Theme restyles it on top. :where() keeps it at zero specificity.
         FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => <<<'HTML'
             <style>

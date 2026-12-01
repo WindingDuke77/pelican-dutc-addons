@@ -74,7 +74,8 @@ final class VersionSwitch
             $ids = $editions;
         }
 
-        if (($admin || config('dutc-admin.egg_switching')) && Schema::hasTable('dutc_switch_groups')) {
+        // Egg switching groups come from DUTC Admin, when installed and wanted here (DUTC Servers settings).
+        if (config('dutc-servers.switch_groups') && ($admin || config('dutc-admin.egg_switching')) && Schema::hasTable('dutc_switch_groups')) {
             foreach (DB::table('dutc_switch_groups')->pluck('egg_ids') as $json) {
                 $group = array_map('intval', (array) json_decode((string) $json, true));
                 if (in_array((int) $server->egg_id, $group, true)) {

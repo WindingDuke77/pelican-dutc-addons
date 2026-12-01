@@ -21,6 +21,10 @@ Extra server pages for [Pelican](https://pelican.dev). Part of
 - **Backup Explorer**: browse a backup's files and restore one file or folder to the live server. Works with Wings and
   S3 backups.
 
+## Settings
+Admin, Plugins, DUTC Servers, Settings turns each part on or off, including the extras that use other add-ons and
+plugins (DUTC Network, Player Counter, DUTC Admin), and sets the Backup Explorer's file limit.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-servers.zip`, then Install.
 
