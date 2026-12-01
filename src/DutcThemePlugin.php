@@ -153,8 +153,9 @@ class DutcThemePlugin implements HasTheme
 
                 return view('dutc-theme::server-count', ['total' => $uuids->count(), 'online' => $online])->render();
             },
-            // Console font and colours of the old panel, plus the font itself.
-            PanelsRenderHook::HEAD_END => fn (): string => view('dutc-theme::console-look')->render(),
+            // Console font and colours of the old panel, plus the font itself; the console graphs' look and links in
+            // notifications.
+            PanelsRenderHook::HEAD_END => fn (): string => view('dutc-theme::console-look')->render() . view('dutc-theme::page-scripts')->render(),
             // Uptime, command history and pop-out in the console's title bar.
             PanelsRenderHook::PAGE_START => fn (array $scopes = []): string => in_array(Console::class, $scopes, true)
                 ? view('dutc-theme::console-toolbar')->render()

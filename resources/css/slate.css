@@ -847,6 +847,11 @@ body:has(.whitelabel-footer) .slate-footer {
     right: 303px;
 }
 
+/* Filament leaves an empty actions box before the search; with the toolbar's gap it pushed the search 16px in. */
+.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) {
+    display: none;
+}
+
 /* The old panel had search only; Pelican's egg and owner filters are hidden on the card view. */
 .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar .fi-dropdown:has(.fi-ac-icon-btn-action) {
     display: none;
@@ -1075,16 +1080,44 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-3);
 }
 
+/* Filament gives icon buttons a -8px margin and a 28px icon, meant for bare icons; boxed like the other buttons here,
+   that made them touch their neighbour and look heavier. */
 .dark .fi-resource-files .fi-ta-header-toolbar .fi-icon-btn {
     width: 32px;
     height: 32px;
+    margin: 0;
     border-radius: 6px;
     background: var(--w-control);
     color: var(--w-text-2);
 }
 
+.dark .fi-resource-files .fi-ta-header-toolbar .fi-icon-btn .fi-icon {
+    width: 16px;
+    height: 16px;
+}
+
 .dark .fi-resource-files .fi-ta-search-field {
     width: 256px;
+}
+
+/* Phones: the buttons wrap from the left and the search takes the full width under them, in line with the list. */
+@media (max-width: 767px) {
+    .dark .fi-resource-files .fi-ta-header-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dark .fi-resource-files .fi-ta-header-toolbar > .fi-ta-actions {
+        justify-content: flex-start;
+    }
+
+    .dark .fi-resource-files .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
+        margin-inline-start: 0;
+    }
+
+    .dark .fi-resource-files .fi-ta-search-field {
+        width: 100%;
+    }
 }
 
 .dark .fi-resource-files .fi-ta-cell:has(> .fi-ta-col .fi-ta-icon) {
@@ -1317,14 +1350,39 @@ body:has(.whitelabel-footer) .slate-footer {
     background: var(--w-term);
 }
 
+/* Links the theme makes from web addresses in notifications (page-scripts.blade.php). */
+.slate-link {
+    color: var(--w-accent-2);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    word-break: break-all;
+}
+
+/* Copy and download, centred in the 48px title bar like uptime, history and pop-out beside them. */
 .dark .fi-console-page .console-tools {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 2;
     display: flex;
+    align-items: center;
     gap: 4px;
+    height: 32px;
     opacity: 1;
+}
+
+/* Below 1024px the menu bar already sits above the page, so the console starts near the top instead of 64px down
+   (the title bar buttons follow, after .slate-console-bar below), and on phones each graph gets the full width. */
+@media (max-width: 1023px) {
+    .dark .fi-console-page .fi-page-header-main-ctn {
+        padding-top: 16px;
+    }
+}
+
+@media (max-width: 767px) {
+    .dark .fi-console-page .fi-page-header-main-ctn {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* Uptime, history and pop-out sit in the console title bar, left of copy and download. */
@@ -1344,6 +1402,13 @@ body:has(.whitelabel-footer) .slate-footer {
     font-size: 13px;
     font-weight: 500;
     color: var(--w-text-3);
+}
+
+/* 16px padding plus half the title bar, as 85px is 64px plus the same; the pop-out window keeps its 8px above. */
+@media (max-width: 1023px) {
+    .slate-console-bar {
+        top: 37px;
+    }
 }
 
 .slate-popout .slate-console-bar {
@@ -1603,8 +1668,14 @@ html.slate-popout {
     }
 }
 
-/* Phones: the counts wrap under the title, and the card figures take two rows so none are cut off. */
+/* Phones: page titles line up on the left with everything under them (Filament centres them), the counts wrap under
+   the title, and the card figures take two rows so none are cut off. */
 @media (max-width: 767px) {
+    .dark .fi-header,
+    .dark .fi-resource-list-records-page .fi-header {
+        align-items: flex-start;
+    }
+
     .dark .fi-resource-list-records-page .fi-header > div:first-child {
         flex-wrap: wrap;
         row-gap: 4px;
