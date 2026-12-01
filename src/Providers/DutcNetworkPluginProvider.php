@@ -29,6 +29,17 @@ class DutcNetworkPluginProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (config('dutc-network.firewall')) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+                $schedule->call(fn () => app(FirewallCheck::class)->run())->hourly()->name('dutc-network-firewall')->withoutOverlapping();
+            });
+        }
+
+        // Central Gateways and Custom Domains, unless turned off in Admin, Plugins, DUTC Network, Settings.
+        if (!config('dutc-network.gateways')) {
+            return;
+        }
+
         Server::resolveRelationUsing('dutcNetworkDomains', fn (Server $server) => $server->hasMany(CustomDomain::class, 'server_id'));
 
         // A transfer, a new primary port or a port moved between servers changes where a domain points.
@@ -49,7 +60,6 @@ class DutcNetworkPluginProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(fn () => app(Caddy::class)->resync())->everyTenMinutes()->name('dutc-network-resync')->withoutOverlapping();
-            $schedule->call(fn () => app(FirewallCheck::class)->run())->hourly()->name('dutc-network-firewall')->withoutOverlapping();
         });
     }
 

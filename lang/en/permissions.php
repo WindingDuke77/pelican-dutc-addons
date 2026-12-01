@@ -8,4 +8,10 @@ return [
     'dutc_domain_create' => 'Add a custom domain to this server.',
     'dutc_domain_update' => 'Change the port a domain forwards to, and check its DNS again.',
     'dutc_domain_delete' => 'Remove a custom domain.',
+    'dutc_subdomain_title' => 'Subdomains',
+    'dutc_subdomain_desc' => 'Easy addresses such as play.example.com that point at this server.',
+    'dutc_subdomain_read' => 'See this server\'s subdomains.',
+    'dutc_subdomain_create' => 'Add a subdomain, up to the server\'s limit.',
+    'dutc_subdomain_update' => 'Choose which subdomain is the primary domain.',
+    'dutc_subdomain_delete' => 'Remove a subdomain.',
 ];
