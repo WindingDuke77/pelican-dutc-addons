@@ -5,6 +5,18 @@
 $gmod = ['Garrys Mod', "Garry's Mod", 'GMod'];
 
 return [
+    // Set in Admin, Plugins, DUTC Games, Settings (written to .env), like the FastDL bucket and CurseForge key below.
+    // A tool that is off is not shown on any server.
+    'tools' => [
+        'mod_library' => (bool) env('DUTC_GAMES_MOD_LIBRARY', true),
+        'backdoor_scanner' => (bool) env('DUTC_GAMES_BACKDOOR_SCANNER', true),
+        'workshop' => (bool) env('DUTC_GAMES_WORKSHOP', true),
+        'fastdl' => (bool) env('DUTC_GAMES_FASTDL', true),
+        'fivem' => (bool) env('DUTC_GAMES_FIVEM', true),
+        'rust' => (bool) env('DUTC_GAMES_RUST', true),
+        'hytale' => (bool) env('DUTC_GAMES_HYTALE', true),
+    ],
+
     'backdoor_scanner' => [
         'names' => $gmod,
         'tags' => [],
@@ -56,7 +68,8 @@ return [
         'curseforge_game_id' => 70216,
         // CurseForge class id => folder. 9137 is Mods.
         'classes' => [9137 => 'Server/mods'],
-        // The Modpack Manager plugin's key is used when this one is empty.
+        // The Modpack Manager plugin's key is used when this add-on has none of its own.
+        'curseforge_own_key' => env('DUTC_GAMES_CURSEFORGE_API_KEY'),
         'curseforge_api_key' => env('DUTC_GAMES_CURSEFORGE_API_KEY') ?: env('MODPACK_MANAGER_CURSEFORGE_API_KEY'),
     ],
 

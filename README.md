@@ -24,6 +24,10 @@ Each page shows only on servers whose egg fits (by name, tag or feature; see `co
 ## Permissions
 Admin, Mods uses the role permission `dutc_mod`. Server pages follow the server's file permissions.
 
+## Settings
+Admin, Plugins, DUTC Games, Settings turns each tool on or off and holds the FastDL bucket and the CurseForge key.
+Keys are never shown again once saved; leave them empty to keep them.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-games.zip`, then Install. Workshop downloads need `xz` on the panel host (Docker
 images and most Linux installs have it).
