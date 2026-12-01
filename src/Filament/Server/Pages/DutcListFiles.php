@@ -53,8 +53,13 @@ class DutcListFiles extends ListFiles
         /** @var Server $server */
         $server = Filament::getTenant();
 
-        $this->addStarColumn($table, $server);
-        $this->sendDeletesToTrash($table, $server);
+        // Each part can be turned off in Admin, Plugins, DUTC Files, Settings; then Pelican's own behaviour stays.
+        if (config('dutc-files.quick_access')) {
+            $this->addStarColumn($table, $server);
+        }
+        if (config('dutc-files.trash')) {
+            $this->sendDeletesToTrash($table, $server);
+        }
         $this->useFileToolbar($table, $server);
 
         return $table;
@@ -62,7 +67,11 @@ class DutcListFiles extends ListFiles
 
     protected function getHeaderWidgets(): array
     {
-        return [...parent::getHeaderWidgets(), FolderTree::class, QuickAccess::class];
+        return array_values(array_filter([
+            ...parent::getHeaderWidgets(),
+            config('dutc-files.folder_tree') ? FolderTree::class : null,
+            config('dutc-files.quick_access') ? QuickAccess::class : null,
+        ]));
     }
 
     private function addStarColumn(Table $table, Server $server): void
@@ -121,7 +130,7 @@ class DutcListFiles extends ListFiles
         $full = fn (): bool => $this->diskNearlyFull($server);
         $description = fn (): string => $full()
             ? 'This server has used most of its disk space, so this is deleted for good to free space instead of going to the trash. This cannot be undone.'
-            : 'It stays in the trash for ' . Trash::DAYS . ' days, so you can restore it. After that it is deleted for good.';
+            : 'It stays in the trash for ' . Trash::days() . ' days, so you can restore it. After that it is deleted for good.';
         $submit = fn (): string => $full() ? 'Delete for good' : 'Move to trash';
 
         $table->getAction('delete')
@@ -239,7 +248,7 @@ class DutcListFiles extends ListFiles
         $new = ActionGroup::make(array_map(fn (Action $action) => $action->grouped(), array_values(array_filter([
             $labelled('new_file', 'New File'),
             $labelled('new_folder', 'New Folder'),
-            $uploadFolder,
+            config('dutc-files.upload_folder') ? $uploadFolder : null,
             $labelled('uploadURL', 'Download from URL'),
         ]))))->label('New')->icon(TablerIcon::Plus)->button()->color('gray');
 
@@ -256,12 +265,13 @@ class DutcListFiles extends ListFiles
 
         $table->toolbarActions(array_values(array_filter([
             ...$bulk,
-            $hidden,
+            config('dutc-files.hidden_files') ? $hidden : null,
             $new,
             $actions->get('uploadFile'),
-            $this->sftpDetailsAction($server),
-            $this->gitActions($server),
-            $this->trashAction($server),
+            config('dutc-files.sftp_details') ? $this->sftpDetailsAction($server) : null,
+            config('dutc-files.git') ? $this->gitActions($server) : null,
+            // With the trash off, the button stays while it still holds files, so they can be restored.
+            config('dutc-files.trash') || app(Trash::class)->summary($server)[0] > 0 ? $this->trashAction($server) : null,
             $actions->get('search'),
         ])));
     }
@@ -330,7 +340,7 @@ class DutcListFiles extends ListFiles
                 ->tooltip($repo ? null : 'Open a folder that was cloned here first.')
                 ->requiresConfirmation()
                 ->modalHeading('Pull the latest copy?')
-                ->modalDescription($repo ? "Downloads the latest {$repo->branch} of {$repo->url}. This folder goes to the trash first, so local changes can be restored for " . Trash::DAYS . ' days.' : null)
+                ->modalDescription($repo ? "Downloads the latest {$repo->branch} of {$repo->url}. This folder goes to the trash first, so local changes can be restored for " . Trash::days() . ' days.' : null)
                 ->grouped()
                 ->action(function () use ($server, $repo) {
                     $this->runGit(fn () => app(GitImporter::class)->pull($server, $repo, user()), 'Pulled the latest ' . $repo?->branch);
