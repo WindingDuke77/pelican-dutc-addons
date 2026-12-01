@@ -49,8 +49,9 @@ class LocationResource extends Resource
                 ->helperText('A short code, for example uk or us-east.'),
             TextInput::make('description')->maxLength(191),
             Select::make('nodes')->label('Nodes')->multiple()->preload()->columnSpanFull()
-                // A node can only be in one location, so nodes placed elsewhere are not offered.
-                ->relationship('nodes', 'name', fn (Builder $query, ?Location $record) => $query->whereNotIn(
+                // A node can only be in one location, so nodes placed elsewhere are not offered. Only id and name are
+                // read: Filament lists them with DISTINCT, which PostgreSQL refuses on nodes' json columns.
+                ->relationship('nodes', 'name', fn (Builder $query, ?Location $record) => $query->select(['nodes.id', 'nodes.name'])->whereNotIn(
                     'nodes.id',
                     DB::table('dutc_admin_location_node')->when($record, fn ($q) => $q->where('location_id', '!=', $record->id))->pluck('node_id'),
                 )),

@@ -25,19 +25,24 @@ class AdminToolsProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Redaction rules run on every new audit log entry, whoever or whatever logs it.
-        ActivityLog::creating(function (ActivityLog $log): void {
-            $properties = $log->properties;
-            $array = $properties instanceof Collection ? $properties->toArray() : (array) $properties;
-            $redacted = RedactionRule::redact($array);
+        // Redaction rules run on every new audit log entry, whoever or whatever logs it (unless turned off in
+        // Admin, Plugins, DUTC Admin, Settings, which also hides their page).
+        if (config('dutc-admin.redaction')) {
+            ActivityLog::creating(function (ActivityLog $log): void {
+                $properties = $log->properties;
+                $array = $properties instanceof Collection ? $properties->toArray() : (array) $properties;
+                $redacted = RedactionRule::redact($array);
 
-            if ($redacted !== $array) {
-                $log->properties = $properties instanceof Collection ? collect($redacted) : $redacted;
-            }
-        });
+                if ($redacted !== $array) {
+                    $log->properties = $properties instanceof Collection ? collect($redacted) : $redacted;
+                }
+            });
+        }
 
         // "Clone" and "Create Package" on the admin server page.
-        EditServer::registerCustomHeaderActions(HeaderActionPosition::Before, ...ServerHeaderActions::make());
+        if (config('dutc-admin.server_actions')) {
+            EditServer::registerCustomHeaderActions(HeaderActionPosition::Before, ...ServerHeaderActions::make());
+        }
 
         // Layout for the egg catalogue; colours come from the panel theme.
         FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => <<<'HTML'
