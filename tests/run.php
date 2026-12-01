@@ -97,6 +97,20 @@ $check('rule CNAME', $plan('cname', '_minecraft._tcp'), ['main' => 'cname', 'srv
 $check('rule empty srv acts as auto', $plan('srv:', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
 $check('rule unknown acts as auto', $plan('something', null), ['main' => 'address', 'srv' => null]);
 
+// Record templates (Edit records): placeholders filled in, each value checked before it reaches Cloudflare.
+$pr = \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::class;
+$vars = ['subdomain' => 'play.example.com', 'host_ip' => '203.0.113.10', 'port' => '25565', 'port_2' => '25566', 'env.QUERY_PORT' => '27015'];
+$check('preset SRV keeps the old records', $pr::build($pr::presetTemplates('auto', '_minecraft._tcp')[1], $vars), ['type' => 'SRV', 'name' => '_minecraft._tcp.play.example.com', 'data' => ['priority' => 0, 'weight' => 0, 'port' => 25565, 'target' => 'play.example.com']]);
+$check('template A', $pr::build(['type' => 'A', 'name' => 'voice.{$subdomain}', 'content' => '{$host_ip}'], $vars), ['type' => 'A', 'name' => 'voice.play.example.com', 'content' => '203.0.113.10']);
+$check('template SRV from a startup variable', $pr::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$env.QUERY_PORT}', 'target' => '{$subdomain}'], $vars)['data']['port'] ?? null, 27015);
+$check('template TXT', $pr::build(['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'port={$port_2}'], $vars)['content'] ?? null, 'port=25566');
+$check('template refuses a hostname as A', is_string($pr::build(['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$subdomain}'], $vars)), true);
+$check('template refuses a value the server lacks', is_string($pr::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$port_3}', 'target' => '{$subdomain}'], $vars)), true);
+$check('templates: a preset is valid', $pr::templateErrors($pr::presetTemplates('srv:_rust._udp', null)), []);
+$check('templates need the main record', count($pr::templateErrors([['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'x']])), 1);
+$check('templates refuse a name outside the subdomain', count($pr::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$host_ip}'], ['type' => 'A', 'name' => 'other.example.com', 'content' => '{$host_ip}']])), 1);
+$check('templates refuse an unknown placeholder', count($pr::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$hostip}']])), 1);
+
 // Migrations: Pelican's servers, users, eggs, nodes, allocations and subusers ids are INT UNSIGNED. A BIGINT key
 // (foreignId) to them installs on SQLite and PostgreSQL, but MySQL and MariaDB refuse it, as with 1.0.0's games tables.
 $bigKeys = function (string $code): array {

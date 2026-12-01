@@ -32,9 +32,9 @@ final class ServerAddress
 
         $name = strtolower($subdomain->name . '.' . $subdomain->domain->nameWithPrefix());
 
-        // A and AAAA get a paired SRV when the egg has one; an SRV subdomain is one. Otherwise players need the port.
+        // The egg's records may include an SRV (its preset or custom records); an SRV subdomain is one. Otherwise players need the port.
         $hasSrv = $subdomain->record_type === RecordType::SRV
-            || (in_array($subdomain->record_type, [RecordType::A, RecordType::AAAA], true) && app(PairedRecords::class)->plan($server)['srv']);
+            || (in_array($subdomain->record_type, [RecordType::A, RecordType::AAAA, RecordType::CNAME], true) && app(PairedRecords::class)->hasSrv($server));
 
         return $hasSrv || !$server->allocation ? $name : $name . ':' . $server->allocation->port;
     }
