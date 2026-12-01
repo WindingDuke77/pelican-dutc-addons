@@ -49,6 +49,15 @@ jobs:
             tree=$(git write-tree)
             unset GIT_INDEX_FILE
             parent=$(git rev-parse -q --verify "refs/remotes/origin/hub/$id" || true)
+            # An add-on that did not change keeps its branch as it is (the hub would see a new commit for nothing).
+            if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+              continue
+            fi
             commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "$id $GITHUB_REF_NAME")
-            git push -q origin "$commit:refs/heads/hub/$id"
+            # GitHub now and then rejects a push for no reason of ours (it did once for v1.0.6): try again before failing.
+            for try in 1 2 3; do
+              git push -q origin "$commit:refs/heads/hub/$id" && break
+              [ "$try" = 3 ] && exit 1
+              sleep 10
+            done
           done
