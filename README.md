@@ -14,8 +14,10 @@ Network tools for [Pelican](https://pelican.dev). Part of
   connections, hourly and on demand. Ports of UDP-only games are marked as not checked. When the panel and a node share
   a machine, an open result there does not prove the internet can reach it.
 - **Subdomain Records** (with the official Subdomains plugin): per egg, which DNS records a subdomain gets, by default an
-  A record plus an SRV record for Minecraft and other games with an SRV feature, so players need no port. Each domain
-  shows the address and port it points at, and records follow when the server's port changes.
+  A record plus an SRV record for Minecraft and other games with an SRV feature, so players need no port. **Edit
+  records** sets an egg's own A, AAAA, CNAME, SRV and TXT records, with placeholders such as `{$subdomain}`,
+  `{$host_ip}`, `{$port}`, `{$port_2}` (the server's next port) and `{$env.QUERY_PORT}` (a startup variable). Each
+  domain shows the address and port it points at, and records follow when the server's port changes.
 
 ## Permissions
 Admin pages use the role permissions `dutc_gateway` and `dutc_firewall`. Custom Domains has its own subuser
