@@ -198,10 +198,11 @@ final class Fleet
     /**
      * Whether DUTC Admin (which has the locations) is installed and enabled. Pelican autoloads every add-on on disk,
      * even disabled or uninstalled ones, so the class existing says nothing; its provider is only loaded when enabled.
+     * Either add-on's settings can also turn locations off.
      */
     public static function hasLocations(): bool
     {
-        return app()->providerIsLoaded(DutcAdminPluginProvider::class);
+        return config('dutc-metrics.locations') && app()->providerIsLoaded(DutcAdminPluginProvider::class) && config('dutc-admin.locations');
     }
 
     /** Locations come from DUTC Admin, when it is installed; a node is in at most one. */
