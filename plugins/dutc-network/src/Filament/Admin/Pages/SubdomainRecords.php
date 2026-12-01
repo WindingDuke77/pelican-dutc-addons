@@ -5,7 +5,6 @@ namespace WindingDuke77\DutcNetwork\Filament\Admin\Pages;
 use App\Filament\Admin\Resources\Eggs\EggResource;
 use App\Models\Egg;
 use BackedEnum;
-use Boy132\Subdomains\Enums\SRVServiceType;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -21,7 +20,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use WindingDuke77\DutcNetwork\Models\SubdomainRule;
-use WindingDuke77\DutcNetwork\Subdomains\PairedRecords;
+use WindingDuke77\DutcNetwork\Subdomains\Records;
 
 /**
  * One dropdown per egg for the DNS records its subdomains get, so users never have to pick a record type, and an
@@ -54,13 +53,13 @@ class SubdomainRecords extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'The DNS records a new subdomain gets, by egg. Users only type a name. Pick a preset, or Edit records to set each record yourself with placeholders such as {$host_ip} and {$port}. Existing subdomains change the next time they are saved.';
+        return 'The DNS records a subdomain gets, by egg. Users only type a name. Pick a preset, or Edit records to set each record yourself with placeholders such as {$host_ip} and {$port}.';
     }
 
-    /** Only with the official Subdomains plugin installed, for admins who may edit eggs. */
+    /** For admins who may edit eggs. */
     public static function canAccess(): bool
     {
-        return PairedRecords::subdomainsEnabled() && (bool) user()?->can('update egg');
+        return (bool) user()?->can('update egg');
     }
 
     /** @return array<string, string> */
@@ -71,11 +70,11 @@ class SubdomainRecords extends Page implements HasTable
             'address' => 'A only (players add the port themselves)',
         ];
 
-        foreach (SRVServiceType::cases() as $service) {
-            $options["srv:{$service->value}"] = "A + SRV for {$service->getLabel()} ({$service->value})";
+        foreach (Records::SERVICES as [$service, $game]) {
+            $options["srv:$service"] = "A + SRV for $game ($service)";
         }
 
-        $options['cname'] = 'CNAME to the node\'s subdomain target';
+        $options['cname'] = 'CNAME to the node\'s address';
         $options[SubdomainRule::CUSTOM] = 'Custom records (Edit records)';
 
         return $options;
@@ -100,22 +99,21 @@ class SubdomainRecords extends Page implements HasTable
     private function templatesFor(Egg $egg): array
     {
         $saved = array_values((array) ($this->saved($egg)?->templates ?? []));
-        $service = collect(SRVServiceType::cases())
-            ->first(fn (SRVServiceType $s) => in_array('srv-' . strtolower($s->name), $egg->features ?? [], true))?->value;
+        $rule = $this->rule($egg);
 
-        return $saved ?: PairedRecords::presetTemplates($this->rule($egg), $service);
+        return $saved ?: Records::presetTemplates($rule === SubdomainRule::CUSTOM ? SubdomainRule::AUTO : $rule, Records::serviceFor($egg));
     }
 
     private static function placeholderHelp(): HtmlString
     {
-        $rows = collect(PairedRecords::PLACEHOLDERS)
+        $rows = collect(Records::PLACEHOLDERS)
             ->put('port_2', 'the server\'s other ports, lowest first: {$port_2}, {$port_3}...')
             ->put('env.NAME', 'a startup variable, for example {$env.QUERY_PORT}')
             ->map(fn (string $what, string $key) => '<li><code>' . e('{$' . $key . '}') . '</code> ' . e($what) . '</li>')
             ->implode('');
 
         return new HtmlString(
-            '<p>' . e('The A, AAAA or CNAME record named {$subdomain} is the one the Subdomains plugin makes; every other name must end in .{$subdomain}. Existing subdomains change the next time they are saved.') . '</p>'
+            '<p>' . e('Every name must be {$subdomain} or end in .{$subdomain}. Existing subdomains change when Write records again is pressed in Admin, Subdomains, or when the server\'s port or egg changes.') . '</p>'
             . '<ul style="margin-top: 0.5rem; columns: 2; column-gap: 2rem; list-style: none; padding: 0;">' . $rows . '</ul>'
         );
     }
@@ -130,9 +128,7 @@ class SubdomainRecords extends Page implements HasTable
                 TextColumn::make('name')->label('Egg')->searchable()->sortable(),
                 TextColumn::make('dutc_srv_feature')
                     ->label('SRV feature on the egg')
-                    ->state(fn (Egg $egg): string => collect(SRVServiceType::cases())
-                        ->first(fn (SRVServiceType $service) => in_array('srv-' . strtolower($service->name), $egg->features ?? [], true))
-                        ?->getLabel() ?? 'None')
+                    ->state(fn (Egg $egg): string => collect(Records::SERVICES)->first(fn (array $s, string $feature) => in_array($feature, $egg->features ?? [], true))[1] ?? 'None')
                     ->color('gray'),
                 SelectColumn::make('dutc_records')
                     ->label('Records for new subdomains')
@@ -182,7 +178,7 @@ class SubdomainRecords extends Page implements HasTable
                             ->itemLabel(fn (array $state): string => trim(($state['type'] ?? '') . ' ' . ($state['name'] ?? '')))
                             ->schema([
                                 Select::make('type')
-                                    ->options(array_combine(PairedRecords::TYPES, PairedRecords::TYPES))
+                                    ->options(array_combine(Records::TYPES, Records::TYPES))
                                     ->required()
                                     ->live()
                                     ->columnSpan(1),
@@ -213,7 +209,7 @@ class SubdomainRecords extends Page implements HasTable
                             ($record['type'] ?? '') === 'SRV' ? ['type', 'name', 'priority', 'weight', 'port', 'target'] : ['type', 'name', 'content']
                         )), array_values($data['records'] ?? []));
 
-                        if ($errors = PairedRecords::templateErrors($templates)) {
+                        if ($errors = Records::templateErrors($templates)) {
                             Notification::make()->title('Not saved')->body(implode(' ', $errors))->danger()->persistent()->send();
                             $action->halt();
                         }
@@ -221,7 +217,7 @@ class SubdomainRecords extends Page implements HasTable
                         SubdomainRule::query()->updateOrCreate(['egg_id' => $egg->id], ['records' => SubdomainRule::CUSTOM, 'templates' => $templates]);
                         $this->rules = null;
 
-                        Notification::make()->title("Custom records saved for {$egg->name}")->body('New subdomains get them now; existing ones the next time they are saved.')->success()->send();
+                        Notification::make()->title("Custom records saved for {$egg->name}")->body('New subdomains get them now; existing ones when Write records again is pressed in Admin, Subdomains.')->success()->send();
                     }),
             ]);
     }

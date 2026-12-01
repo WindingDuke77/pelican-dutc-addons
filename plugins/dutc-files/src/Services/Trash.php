@@ -13,12 +13,16 @@ use Throwable;
 
 /**
  * The old panel's trash: deleting in the file manager moves things to /.trash/<slot>/<name> on the
- * server and they are removed for good after 7 days. Everything goes through Wings, so disk limits apply.
+ * server and they are removed for good after days() days. Everything goes through Wings, so disk limits apply.
  * shortcut: files deleted over SFTP bypass this (Wings deletes them directly), say so if anyone asks.
  */
 final class Trash
 {
-    public const DAYS = 7;
+    /** How long deleted files wait, set in Admin, Plugins, DUTC Files, Settings (1 to 90 days, 7 by default). */
+    public static function days(): int
+    {
+        return max(1, min(90, (int) config('dutc-files.trash_days', 7)));
+    }
 
     // A name no game or user is likely to have already, since Empty trash removes the whole folder.
     public const ROOT = '.dutc-trash';
@@ -75,7 +79,7 @@ final class Trash
                 'name' => $name,
                 'is_directory' => $file instanceof File ? (bool) $file->is_directory : true,
                 'size' => $file instanceof File && !$file->is_directory ? (int) $file->size : 0,
-                'expires_at' => now()->addDays(self::DAYS),
+                'expires_at' => now()->addDays(self::days()),
             ]);
 
             $moved++;

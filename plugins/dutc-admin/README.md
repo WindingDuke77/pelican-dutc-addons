@@ -23,6 +23,11 @@ Root Admins can use everything. For other admin roles, set these in Admin, Roles
 Switching on/off switch `update settings`, Create server `create server`, and the Migrator `create user`,
 `create node` and `create server`.
 
+## Settings
+Admin, Plugins, DUTC Admin, Settings turns each page on or off (Egg Catalog, Egg Variables, Tags, Packages, Egg
+Switching, Redaction Rules, Locations, Migrator, Clone and Create Package) and sets how often the egg catalogue is
+fetched. A page that is off does nothing: Redaction Rules off also stops redacting. Saved data is kept.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-admin.zip`, then Install.
 

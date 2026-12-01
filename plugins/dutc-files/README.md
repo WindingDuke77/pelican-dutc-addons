@@ -17,6 +17,10 @@ File manager extras for [Pelican](https://pelican.dev). Part of
 Everything goes through Wings, so disk limits and permissions apply as usual. Subusers only see what their permissions
 allow.
 
+## Settings
+Admin, Plugins, DUTC Files, Settings turns each part on or off and sets how many days files stay in the trash (1 to
+90). With the trash off, deleting is for good; files already in the trash can still be restored.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-files.zip`, then Install.
 

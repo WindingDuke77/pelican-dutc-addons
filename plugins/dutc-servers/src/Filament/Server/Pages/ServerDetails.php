@@ -46,7 +46,7 @@ class ServerDetails extends Page
 
     public static function canAccess(): bool
     {
-        return Filament::getTenant() instanceof Server;
+        return config('dutc-servers.details_page') && Filament::getTenant() instanceof Server;
     }
 
     /** @return array<string, mixed> */
@@ -89,17 +89,21 @@ class ServerDetails extends Page
 
     protected function getHeaderActions(): array
     {
-        // "Primary domain" picks which subdomain is shown as the address (DUTC Network with the Subdomains plugin).
-        return array_filter([self::hasNetwork() ? ServerAddress::chooseAction() : null, VersionSwitch::action()]);
+        // "Primary domain" picks which subdomain is shown as the address (DUTC Network).
+        return array_filter([
+            self::hasNetwork() ? ServerAddress::chooseAction() : null,
+            config('dutc-servers.version_switch') ? VersionSwitch::action() : null,
+        ]);
     }
 
     /**
-     * DUTC Network installed and enabled. Pelican autoloads every add-on on disk, even disabled or uninstalled ones,
-     * so a class existing says nothing; an add-on's provider is only loaded while it is enabled.
+     * DUTC Network installed and enabled, and its domains wanted here (Admin, Plugins, DUTC Servers, Settings).
+     * Pelican autoloads every add-on on disk, even disabled or uninstalled ones, so a class existing says nothing;
+     * an add-on's provider is only loaded while it is enabled.
      */
     private static function hasNetwork(): bool
     {
-        return app()->providerIsLoaded(DutcNetworkPluginProvider::class);
+        return config('dutc-servers.domains') && app()->providerIsLoaded(DutcNetworkPluginProvider::class);
     }
 
     /** The server is renamed right here; Pelican's own rename lives on Server Actions (its Settings page). */
@@ -137,7 +141,7 @@ class ServerDetails extends Page
     /** @return array<string, mixed>|null hostname, map and players from the Player Counter add-on, if installed */
     private function query(Server $server): ?array
     {
-        if (!app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
+        if (!config('dutc-servers.players') || !app()->providerIsLoaded(\Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider::class)) {
             return null;
         }
 

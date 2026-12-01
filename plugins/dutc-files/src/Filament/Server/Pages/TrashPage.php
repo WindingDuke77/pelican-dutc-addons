@@ -20,7 +20,7 @@ use WindingDuke77\DutcFiles\Services\Trash;
 use RuntimeException;
 use Throwable;
 
-/** What the file manager deleted in the last 7 days, with Restore and Delete for good. */
+/** What the file manager deleted in the last few days (DUTC Files settings), with Restore and Delete for good. */
 class TrashPage extends Page implements HasTable
 {
     use InteractsWithTable;
@@ -43,8 +43,8 @@ class TrashPage extends Page implements HasTable
         // The hourly clean-up runs from the panel's scheduler; items well past their time mean cron is not running it.
         $stale = TrashItem::query()->where('server_id', $this->server()->id)->where('expires_at', '<', now()->subHours(2))->exists();
 
-        return 'Files you delete in the file manager wait here for ' . Trash::DAYS . " days, then they are deleted for good. Files deleted over SFTP do not come here. {$count} " . ($count === 1 ? 'item' : 'items') . ($bytes ? ', ' . convert_bytes_to_readable($bytes, 1) . ' of files' : '') . '.'
-            . ($stale ? ' Some items are past ' . Trash::DAYS . ' days and still here: the panel\'s scheduler (cron running "php artisan schedule:run") is not running, so ask the admin to check it.' : '');
+        return 'Files you delete in the file manager wait here for ' . Trash::days() . " days, then they are deleted for good. Files deleted over SFTP do not come here. {$count} " . ($count === 1 ? 'item' : 'items') . ($bytes ? ', ' . convert_bytes_to_readable($bytes, 1) . ' of files' : '') . '.'
+            . ($stale ? ' Some items are past ' . Trash::days() . ' days and still here: the panel\'s scheduler (cron running "php artisan schedule:run") is not running, so ask the admin to check it.' : '');
     }
 
     public static function canAccess(): bool
@@ -117,7 +117,7 @@ class TrashPage extends Page implements HasTable
                     }),
             ])
             ->emptyStateHeading('The trash is empty')
-            ->emptyStateDescription('Files you delete in the file manager will wait here for ' . Trash::DAYS . ' days.')
+            ->emptyStateDescription('Files you delete in the file manager will wait here for ' . Trash::days() . ' days.')
             ->emptyStateIcon(TablerIcon::Trash);
     }
 

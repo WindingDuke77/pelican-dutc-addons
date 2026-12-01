@@ -2,8 +2,14 @@
 
 namespace WindingDuke77\DutcTheme;
 
+use App\Contracts\Plugins\HasPluginSettings;
 use App\Contracts\Plugins\HasTheme;
 use App\Enums\CustomizationKey;
+use App\Helpers\ProcessEnv;
+use App\Traits\EnvironmentWriterTrait;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
 use App\Enums\TablerIcon;
 use App\Filament\App\Resources\Servers\Pages\ListServers;
 use App\Filament\Server\Pages\Console;
@@ -20,8 +26,10 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 
-class DutcThemePlugin implements HasTheme
+class DutcThemePlugin implements HasPluginSettings, HasTheme
 {
+    use EnvironmentWriterTrait;
+
     // Greys measured from the old panel: 950 is the page, 900 the sidebar and cards, 400 the muted text.
     public const SLATE = [
         50 => 'oklch(0.975 0.003 275)',
@@ -85,6 +93,67 @@ class DutcThemePlugin implements HasTheme
     }
 
     public function boot(Panel $panel): void {}
+
+    /** Settings form field => the .env key config/dutc-theme.php reads it from. */
+    private const SETTINGS = [
+        'favourites' => 'DUTC_THEME_FAVOURITES',
+        'domains' => 'DUTC_THEME_DOMAINS',
+        'players' => 'DUTC_THEME_PLAYERS',
+        'offline_graphs' => 'DUTC_THEME_OFFLINE_GRAPHS',
+        'notification_links' => 'DUTC_THEME_NOTIFICATION_LINKS',
+    ];
+
+    public function getSettingsFormData(): array
+    {
+        return collect(self::SETTINGS)->mapWithKeys(fn (string $env, string $key) => [$key => (bool) config("dutc-theme.$key")])->all();
+    }
+
+    public function getSettingsForm(): array
+    {
+        // Says whether the add-on or plugin an extra uses is enabled, so a switch that changes nothing yet is clear.
+        $uses = fn (string $name, string $provider): string => app()->providerIsLoaded($provider)
+            ? "Uses $name."
+            : "Uses $name, which is not enabled here, so this changes nothing until it is.";
+
+        return [
+            Section::make('Extras from other add-ons and plugins')
+                ->description('The theme works the same without them. Each shows only while the one it uses is enabled.')
+                ->schema([
+                    Toggle::make('favourites')->label('Favourite stars on server cards and in the sidebar')
+                        ->helperText($uses('DUTC Servers', 'WindingDuke77\DutcServers\Providers\DutcServersPluginProvider')),
+                    Toggle::make('domains')->label("A server's domain instead of its IP and port")
+                        ->helperText($uses('DUTC Network', 'WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider')),
+                    Toggle::make('players')->label('Players on server cards and in the sidebar')
+                        ->helperText($uses('the Player Counter plugin', 'Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider')),
+                ]),
+            Section::make('Console and notifications')
+                ->schema([
+                    Toggle::make('offline_graphs')->label('Keep the console graphs while a server is off')
+                        ->helperText('Pelican hides them; with this on they stay, empty, so the page does not jump.'),
+                    Toggle::make('notification_links')->label('Web addresses in notifications open in a new tab'),
+                ]),
+        ];
+    }
+
+    public function saveSettings(array $data): void
+    {
+        $values = [];
+        foreach (self::SETTINGS as $field => $env) {
+            $values[$env] = ($data[$field] ?? false) ? 'true' : 'false';
+        }
+
+        // A value the server environment sets (Docker) cannot be changed in .env, so it is named instead.
+        $locked = array_keys(array_diff_key($values, ProcessEnv::except($values)));
+        if ($writable = ProcessEnv::except($values)) {
+            $this->writeToEnvironment($writable);
+        }
+
+        Notification::make()
+            ->title('Settings saved')
+            ->body($locked ? 'Set by the server environment, so not changed here: ' . implode(', ', $locked) : null)
+            ->status($locked ? 'warning' : 'success')
+            ->send();
+    }
 
     public function getThemeColors(): array
     {

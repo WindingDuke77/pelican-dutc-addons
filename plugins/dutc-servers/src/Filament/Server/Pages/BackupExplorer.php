@@ -53,7 +53,8 @@ class BackupExplorer extends Page implements HasTable
     {
         $server = Filament::getTenant();
 
-        return $server instanceof Server && user()?->can(SubuserPermission::BackupRead, $server) && user()?->can(SubuserPermission::FileRead, $server);
+        return config('dutc-servers.backup_explorer') && $server instanceof Server
+            && user()?->can(SubuserPermission::BackupRead, $server) && user()?->can(SubuserPermission::FileRead, $server);
     }
 
     /** "Explore" on each finished backup in Pelican's backup list. */

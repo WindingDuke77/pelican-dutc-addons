@@ -27,6 +27,11 @@ class DutcMetricsPluginProvider extends ServiceProvider
         Livewire::component('dutc-metrics-fleet-stats', FleetStats::class);
         Livewire::component('dutc-metrics-breakdown', Breakdown::class);
 
+        // With both pages off nothing shows the readings, so none are taken.
+        if (!config('dutc-metrics.fleet_page') && !config('dutc-metrics.usage_history')) {
+            return;
+        }
+
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(fn () => app(Sampler::class)->run())
                 ->everyMinute()

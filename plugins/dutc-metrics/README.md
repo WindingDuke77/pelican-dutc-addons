@@ -18,6 +18,10 @@ the others. Readings are kept per minute for a day, per 5 minutes for a week and
 The admin page needs the `dutc_metrics` View permission in Admin, Roles (Root Admins always have it). Usage history
 follows the server's console permission.
 
+## Settings
+Admin, Plugins, DUTC Metrics, Settings turns the Metrics page, each server's Usage History and the location breakdown
+on or off, and sets how long readings are kept. With both pages off, no readings are taken.
+
 ## Install
 Admin, Plugins, Import, pick `dutc-metrics.zip`, then Install. Pelican's scheduler must be running (the cron entry
 from Pelican's install guide).

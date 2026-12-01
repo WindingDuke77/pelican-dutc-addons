@@ -34,16 +34,20 @@ class DutcPanelPluginProvider extends ServiceProvider
         Event::listen(MessageSending::class, [MailEvents::class, 'sending']);
         Event::listen(MessageSent::class, [MailEvents::class, 'sent']);
 
-        Route::middleware(['api', 'application-api', 'throttle:api.application'])
-            ->prefix('/api/application/dutc')
-            ->group(fn () => Route::post('/sso', [SsoController::class, 'issue']));
-        Route::middleware(['web', 'throttle:20,1'])
-            ->get('/dutc-sso/{token}', [SsoController::class, 'login'])
-            ->where('token', '[A-Za-z0-9]{64}')
-            ->name('dutc-panel.sso');
+        if (config('dutc-panel.sso')) {
+            Route::middleware(['api', 'application-api', 'throttle:api.application'])
+                ->prefix('/api/application/dutc')
+                ->group(fn () => Route::post('/sso', [SsoController::class, 'issue']));
+            Route::middleware(['web', 'throttle:20,1'])
+                ->get('/dutc-sso/{token}', [SsoController::class, 'login'])
+                ->where('token', '[A-Za-z0-9]{64}')
+                ->name('dutc-panel.sso');
+        }
 
-        FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => $this->customCode('css'));
-        FilamentView::registerRenderHook(PanelsRenderHook::BODY_END, fn (): string => $this->customCode('js'));
+        if (config('dutc-panel.theming')) {
+            FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => $this->customCode('css'));
+            FilamentView::registerRenderHook(PanelsRenderHook::BODY_END, fn (): string => $this->customCode('js'));
+        }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(function (): void {

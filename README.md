@@ -4,7 +4,9 @@
 
 Eight free add-ons that give a [Pelican](https://pelican.dev) panel the features hosting companies usually pay for:
 fleet metrics, gateways for customer domains, a server splitter, a backup explorer, email templates, single sign-on,
-a migrator, game tools and a full dark theme. Each one installs on its own; pick the ones you want.
+a migrator, game tools and a full dark theme. Each one installs and works on its own; pick the ones you want. Each
+has a Settings button in Admin, Plugins to turn its parts on or off, including any extra that uses another add-on or
+plugin.
 
 | Add-on | What it adds |
 |---|---|
@@ -13,7 +15,7 @@ a migrator, game tools and a full dark theme. Each one installs on its own; pick
 | [DUTC Servers](plugins/dutc-servers) | Server Details with a version switcher and graphs, favourite servers, an always-visible Kill, backup and subuser overviews, reduced logging per subuser, Server Splitter, Backup Explorer. |
 | [DUTC Admin](plugins/dutc-admin) | Egg Catalog, Egg Variables, Tags, game Packages, Clone, Egg Switching, Redaction Rules, Locations and a Migrator from Pterodactyl or Pelican. |
 | [DUTC Panel](plugins/dutc-panel) | Branding (name, logos, colour, footer), custom CSS and JavaScript, email templates, an email log, WHMCS single sign-on. |
-| [DUTC Network](plugins/dutc-network) | Central Gateways for customer domains, Firewall Health, and per-egg DNS records (A plus SRV) for the Subdomains plugin. |
+| [DUTC Network](plugins/dutc-network) | Central Gateways for customer domains, Firewall Health, and game subdomains on Cloudflare with per-egg DNS records (A plus SRV). |
 | [DUTC Metrics](plugins/dutc-metrics) | Fleet-wide usage, peaks and headroom by node, location, egg and tag, and usage history on every server. |
 | [DUTC Games](plugins/dutc-games) | Mod Library, GMod Backdoor Scanner, Steam Workshop tools, FiveM versions, Rust and Hytale plugin managers, FastDL. |
 

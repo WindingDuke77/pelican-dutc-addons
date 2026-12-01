@@ -16,7 +16,7 @@ trait ShowsWhileOffline
     {
         $server = Filament::getTenant();
 
-        return DutcThemePlugin::active() && $server instanceof Server && !$server->isInConflictState() && $server->retrieveStatus()->isOffline();
+        return config('dutc-theme.offline_graphs') && DutcThemePlugin::active() && $server instanceof Server && !$server->isInConflictState() && $server->retrieveStatus()->isOffline();
     }
 
     // Nothing to fetch (the graphs fill from the console's live stats), so no loading box first.

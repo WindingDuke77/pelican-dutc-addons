@@ -23,6 +23,17 @@ class ServerExtrasProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Each can be turned off in Admin, Plugins, DUTC Servers, Settings.
+        if (config('dutc-servers.list_extras')) {
+            $this->registerBackupGame();
+        }
+        if (config('dutc-servers.reduced_logging')) {
+            $this->registerReducedLogging();
+        }
+    }
+
+    private function registerBackupGame(): void
+    {
         Backup::created(function (Backup $backup): void {
             try {
                 DB::table('dutc_servers_backup_games')->insert(['backup_id' => $backup->id, 'egg_name' => mb_substr((string) $backup->server?->egg?->name, 0, 191)]);
@@ -40,7 +51,10 @@ class ServerExtrasProvider extends ServiceProvider
                     ->state(fn (Backup $backup) => DB::table('dutc_servers_backup_games')->where('backup_id', $backup->id)->value('egg_name')),
             ]);
         });
+    }
 
+    private function registerReducedLogging(): void
+    {
         SubuserResource::modifyTable(fn (Table $table): Table => $table->pushColumns([
             ToggleColumn::make('dutc_reduced_logging')
                 ->label('Reduced logging')

@@ -80,36 +80,42 @@ foreach (['red', '#fff', '#3b82f6;}</style><script>', null] as $bad) {
 $check('footer default', Whitelabel::footerText(null, 'My Panel', 2026), '© 2026 My Panel');
 $check('footer year', Whitelabel::footerText('Hosted by Example {year}', 'x', 2027), 'Hosted by Example 2027');
 
-// Subdomain pairs: the address record DNS gets must be a real public-style address of the right family.
-$check('pair A', \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', '203.0.113.10'), ['type' => 'A', 'name' => 'j.example.com', 'content' => '203.0.113.10']);
-$check('pair AAAA', \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', '2001:db8::1')['type'] ?? null, 'AAAA');
-foreach (['0.0.0.0', '::', 'node.example.com', '', null] as $bad) {
-    $check('pair refuses ' . json_encode($bad), \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::addressRecord('j.example.com', $bad), null);
-}
+// Game subdomains: the address players reach is a public IP when there is one; 0.0.0.0, :: and names that do not resolve never are.
+$rc = \WindingDuke77\DutcNetwork\Subdomains\Records::class;
+$resolve = fn (string $host): ?string => ['play.example.net' => '198.51.100.20', 'lan.example.net' => '10.0.0.9'][$host] ?? null;
+$check('address: public IP', $rc::pickAddress(['203.0.113.10', 'x', 'node.example.net'], $resolve), '203.0.113.10');
+$check('address: 0.0.0.0 uses the alias', $rc::pickAddress(['0.0.0.0', '198.51.100.7', null], $resolve), '198.51.100.7');
+$check('address: alias name resolved', $rc::pickAddress(['0.0.0.0', 'play.example.net', null], $resolve), '198.51.100.20');
+$check('address: private IP loses to a public node address', $rc::pickAddress(['10.0.0.5', null, 'play.example.net'], $resolve), '198.51.100.20');
+$check('address: private only', $rc::pickAddress(['10.0.0.5', 'lan.example.net'], $resolve), '10.0.0.5');
+$check('address: nothing usable', $rc::pickAddress(['0.0.0.0', '::', 'nowhere.example.net', ''], $resolve), null);
 
 // Per-egg record rules (Admin, Subdomain Records): auto follows the egg's SRV feature, anything unknown acts as auto.
-$plan = fn (string $rule, ?string $egg) => \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::planFor($rule, $egg);
-$check('rule auto, Minecraft egg', $plan('auto', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
-$check('rule auto, plain egg', $plan('auto', null), ['main' => 'address', 'srv' => null]);
-$check('rule A only', $plan('address', '_minecraft._tcp'), ['main' => 'address', 'srv' => null]);
-$check('rule A + chosen SRV', $plan('srv:_rust._udp', null), ['main' => 'address', 'srv' => '_rust._udp']);
-$check('rule CNAME', $plan('cname', '_minecraft._tcp'), ['main' => 'cname', 'srv' => null]);
-$check('rule empty srv acts as auto', $plan('srv:', '_minecraft._tcp'), ['main' => 'address', 'srv' => '_minecraft._tcp']);
-$check('rule unknown acts as auto', $plan('something', null), ['main' => 'address', 'srv' => null]);
+$names = fn (array $templates): array => array_map(fn (array $t) => $t['type'] . ' ' . $t['name'], $templates);
+$check('rule auto, Minecraft egg', $names($rc::presetTemplates('auto', '_minecraft._tcp')), ['A {$subdomain}', 'SRV _minecraft._tcp.{$subdomain}']);
+$check('rule auto, plain egg', $names($rc::presetTemplates('auto', null)), ['A {$subdomain}']);
+$check('rule A only', $names($rc::presetTemplates('address', '_minecraft._tcp')), ['A {$subdomain}']);
+$check('rule A + chosen SRV', $names($rc::presetTemplates('srv:_rust._udp', null)), ['A {$subdomain}', 'SRV _rust._udp.{$subdomain}']);
+$check('rule CNAME', $rc::presetTemplates('cname', '_minecraft._tcp'), [['type' => 'CNAME', 'name' => '{$subdomain}', 'content' => '{$node_fqdn}']]);
+$check('rule empty srv acts as auto', $names($rc::presetTemplates('srv:', '_minecraft._tcp')), ['A {$subdomain}', 'SRV _minecraft._tcp.{$subdomain}']);
+$check('rule unknown acts as auto', $names($rc::presetTemplates('something', null)), ['A {$subdomain}']);
 
 // Record templates (Edit records): placeholders filled in, each value checked before it reaches Cloudflare.
-$pr = \WindingDuke77\DutcNetwork\Subdomains\PairedRecords::class;
-$vars = ['subdomain' => 'play.example.com', 'host_ip' => '203.0.113.10', 'port' => '25565', 'port_2' => '25566', 'env.QUERY_PORT' => '27015'];
-$check('preset SRV keeps the old records', $pr::build($pr::presetTemplates('auto', '_minecraft._tcp')[1], $vars), ['type' => 'SRV', 'name' => '_minecraft._tcp.play.example.com', 'data' => ['priority' => 0, 'weight' => 0, 'port' => 25565, 'target' => 'play.example.com']]);
-$check('template A', $pr::build(['type' => 'A', 'name' => 'voice.{$subdomain}', 'content' => '{$host_ip}'], $vars), ['type' => 'A', 'name' => 'voice.play.example.com', 'content' => '203.0.113.10']);
-$check('template SRV from a startup variable', $pr::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$env.QUERY_PORT}', 'target' => '{$subdomain}'], $vars)['data']['port'] ?? null, 27015);
-$check('template TXT', $pr::build(['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'port={$port_2}'], $vars)['content'] ?? null, 'port=25566');
-$check('template refuses a hostname as A', is_string($pr::build(['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$subdomain}'], $vars)), true);
-$check('template refuses a value the server lacks', is_string($pr::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$port_3}', 'target' => '{$subdomain}'], $vars)), true);
-$check('templates: a preset is valid', $pr::templateErrors($pr::presetTemplates('srv:_rust._udp', null)), []);
-$check('templates need the main record', count($pr::templateErrors([['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'x']])), 1);
-$check('templates refuse a name outside the subdomain', count($pr::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$host_ip}'], ['type' => 'A', 'name' => 'other.example.com', 'content' => '{$host_ip}']])), 1);
-$check('templates refuse an unknown placeholder', count($pr::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$hostip}']])), 1);
+$vars = ['subdomain' => 'play.example.com', 'host_ip' => '203.0.113.10', 'port' => '25565', 'port_2' => '25566', 'env.QUERY_PORT' => '27015', 'node_fqdn' => 'node1.example.com'];
+$check('preset SRV', $rc::build($rc::presetTemplates('auto', '_minecraft._tcp')[1], $vars), ['type' => 'SRV', 'name' => '_minecraft._tcp.play.example.com', 'data' => ['priority' => 0, 'weight' => 0, 'port' => 25565, 'target' => 'play.example.com']]);
+$check('preset CNAME', $rc::build($rc::presetTemplates('cname', null)[0], $vars), ['type' => 'CNAME', 'name' => 'play.example.com', 'content' => 'node1.example.com']);
+$check('template A', $rc::build(['type' => 'A', 'name' => 'voice.{$subdomain}', 'content' => '{$host_ip}'], $vars), ['type' => 'A', 'name' => 'voice.play.example.com', 'content' => '203.0.113.10']);
+$check('template SRV from a startup variable', $rc::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$env.QUERY_PORT}', 'target' => '{$subdomain}'], $vars)['data']['port'] ?? null, 27015);
+$check('template TXT', $rc::build(['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'port={$port_2}'], $vars)['content'] ?? null, 'port=25566');
+$check('template refuses a hostname as A', is_string($rc::build(['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$subdomain}'], $vars)), true);
+$check('template refuses 0.0.0.0', is_string($rc::build(['type' => 'A', 'name' => '{$subdomain}', 'content' => '0.0.0.0'], $vars)), true);
+$check('template refuses a value the server lacks', is_string($rc::build(['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$port_3}', 'target' => '{$subdomain}'], $vars)), true);
+$check('templates: a preset is valid', $rc::templateErrors($rc::presetTemplates('srv:_rust._udp', null)), []);
+$check('templates: SRV and TXT alone are valid', $rc::templateErrors([['type' => 'SRV', 'name' => '_q._udp.{$subdomain}', 'port' => '{$port}', 'target' => 'host.example.com'], ['type' => 'TXT', 'name' => '{$subdomain}', 'content' => 'x']]), []);
+$check('templates: none is refused', count($rc::templateErrors([])), 1);
+$check('templates refuse a name outside the subdomain', count($rc::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$host_ip}'], ['type' => 'A', 'name' => 'other.example.com', 'content' => '{$host_ip}']])), 1);
+$check('templates refuse an unknown placeholder', count($rc::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$hostip}']])), 1);
+$check('templates refuse a duplicate', count($rc::templateErrors([['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$host_ip}'], ['type' => 'A', 'name' => '{$subdomain}', 'content' => '{$ip}']])), 1);
 
 // Migrations: Pelican's servers, users, eggs, nodes, allocations and subusers ids are INT UNSIGNED. A BIGINT key
 // (foreignId) to them installs on SQLite and PostgreSQL, but MySQL and MariaDB refuse it, as with 1.0.0's games tables.

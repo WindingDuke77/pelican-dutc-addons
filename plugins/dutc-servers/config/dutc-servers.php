@@ -1,6 +1,20 @@
 <?php
 
 return [
+    // Set in Admin, Plugins, DUTC Servers, Settings (written to .env). A part that is off is not shown.
+    'favourite_servers' => (bool) env('DUTC_SERVERS_FAVOURITES', true),
+    'kill_button' => (bool) env('DUTC_SERVERS_KILL', true),
+    'details_page' => (bool) env('DUTC_SERVERS_DETAILS', true),
+    'version_switch' => (bool) env('DUTC_SERVERS_VERSION_SWITCH', true),
+    // Storage and subuser boxes, the Game column on backups, 2FA and last active on subusers, the audit log by day.
+    'list_extras' => (bool) env('DUTC_SERVERS_LIST_EXTRAS', true),
+    'reduced_logging' => (bool) env('DUTC_SERVERS_REDUCED_LOGGING', true),
+    'backup_explorer' => (bool) env('DUTC_SERVERS_BACKUP_EXPLORER', true),
+    // Extras that use another add-on or plugin, only while that one is enabled too.
+    'domains' => (bool) env('DUTC_SERVERS_DOMAINS', true),          // DUTC Network
+    'players' => (bool) env('DUTC_SERVERS_PLAYERS', true),          // Player Counter
+    'switch_groups' => (bool) env('DUTC_SERVERS_SWITCH_GROUPS', true), // DUTC Admin's egg switching
+
     // Eggs offered by "Change version", by name, in this order. Only ones that exist are shown.
     'editions' => ['Vanilla Minecraft', 'Paper', 'Purpur', 'Spigot', 'Folia', 'Fabric', 'Quilt', 'Forge Minecraft', 'NeoForge'],
 

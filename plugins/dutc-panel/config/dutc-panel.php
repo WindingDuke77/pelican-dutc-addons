@@ -1,6 +1,13 @@
 <?php
 
 return [
+    // Set in Admin, Plugins, DUTC Panel, Settings (written to .env). A part that is off is not shown and does nothing.
+    'branding' => (bool) env('DUTC_PANEL_BRANDING', true),
+    'theming' => (bool) env('DUTC_PANEL_THEMING', true),       // the admin's own CSS and JavaScript
+    'sso' => (bool) env('DUTC_PANEL_SSO', true),
+    'email_templates' => (bool) env('DUTC_PANEL_EMAIL_TEMPLATES', true),
+    'email_log' => (bool) env('DUTC_PANEL_EMAIL_LOG', true),
+
     // Branding, written by Admin, Branding. The name, logo and favicon also live in Pelican's own APP_NAME, APP_LOGO
     // and APP_FAVICON; uploaded files are kept as paths on the public disk, so the page can show and replace them.
     'logo_file' => env('WHITELABEL_LOGO_FILE'),

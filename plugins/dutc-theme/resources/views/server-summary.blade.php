@@ -2,7 +2,7 @@
     <div class="slate-summary-head">
         <div class="slate-summary-title">
             <span class="slate-summary-name" title="{{ $server->name }}">
-                @if (config('dutc-servers.favourites'))
+                @if (config('dutc-servers.favourites') && config('dutc-theme.favourites'))
                     @livewire('dutc-favourite-star', ['server' => $server], key('dutc-sidebar-star-' . $server->id))
                 @endif
                 {{ $server->name }}
