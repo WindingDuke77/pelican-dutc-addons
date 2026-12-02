@@ -5,7 +5,6 @@ namespace WindingDuke77\DutcGames\Filament\Admin\Resources\LibraryMods;
 use App\Enums\EditorLanguages;
 use App\Enums\TablerIcon;
 use App\Filament\Admin\Resources\Eggs\EggResource;
-use App\Filament\Components\Forms\Fields\MonacoEditor;
 use App\Models\Egg;
 use BackedEnum;
 use Closure;
@@ -14,16 +13,13 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Js;
-use Livewire\Component;
 use WindingDuke77\DutcGames\Filament\Admin\Resources\LibraryMods\Pages\ManageLibraryMods;
+use WindingDuke77\DutcGames\Filament\Forms\ScriptEditor;
 use WindingDuke77\DutcGames\Models\LibraryMod;
 use WindingDuke77\DutcGames\Services\ModPresets;
 use WindingDuke77\DutcGames\Services\ModRunner;
@@ -55,10 +51,12 @@ class LibraryModResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        // Pelican's editor freezes the page when two are shown at once, so only the picked script's editor is.
-        $script = fn (string $which) => MonacoEditor::make("{$which}_script")->hiddenLabel()->language(EditorLanguages::shell)
-            ->visible(fn (Get $get) => $get('shown') === $which)
-            ->dehydratedWhenHidden()
+        $script = fn (string $name, string $label) => ScriptEditor::make($name)->label($label)->language(EditorLanguages::shell)
+            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
+                if (str_contains((string) $value, ModRunner::PLACEHOLDER)) {
+                    $fail('Replace ' . ModRunner::PLACEHOLDER . ' with the real address.');
+                }
+            })
             ->columnSpanFull();
 
         return $schema->columns(2)->components([
@@ -76,41 +74,15 @@ class LibraryModResource extends Resource
                 ->helperText('Fills in both scripts, replacing what is there. Then change the lines at the top of each script.')
                 ->dehydrated(false)
                 ->live()
-                ->afterStateUpdated(function (?string $state, Select $component, Set $set, Component $livewire) {
-                    if (!($preset = ModPresets::get($state))) {
-                        return;
-                    }
-                    foreach ($preset as $which => $text) {
+                ->afterStateUpdated(function (?string $state, Set $set) {
+                    foreach (ModPresets::get($state) ?? [] as $which => $text) {
                         $set("{$which}_script", $text);
-                        // Pelican's editor does not follow the form's value, so its text is set as well.
-                        $id = preg_replace('/preset$/', "{$which}_script", $component->getId());
-                        $livewire->js('document.getElementById(' . Js::from($id) . ')?.editor?.getModel().setValue(' . Js::from($text) . ')');
                     }
                 })
                 ->columnSpanFull(),
-            ToggleButtons::make('shown')
-                ->label('Script')
-                ->options(['install' => 'Install script', 'uninstall' => 'Uninstall script'])
-                ->inline()
-                ->grouped()
-                ->live()
-                ->formatStateUsing(fn (?string $state) => $state ?? 'install')
-                ->dehydrated(false)
-                // Checked here because a hidden editor's own rules do not run.
-                ->rule(fn (Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($get) {
-                    if (blank($get('install_script'))) {
-                        $fail('Write an install script.');
-                    }
-                    foreach (['install', 'uninstall'] as $which) {
-                        if (str_contains((string) $get("{$which}_script"), ModRunner::PLACEHOLDER)) {
-                            $fail('Replace ' . ModRunner::PLACEHOLDER . " in the $which script with the real address.");
-                        }
-                    }
-                })
-                ->helperText('Bash, run as root in a separate container while the server is stopped, like the install script of an egg. The files of the server are in /mnt/server. curl, wget, unzip, tar, git and jq are there. A non-zero exit counts as failed. Without an uninstall script the Uninstall button is not shown.')
-                ->columnSpanFull(),
-            $script('install'),
-            $script('uninstall'),
+            $script('install_script', 'Install script')->required()
+                ->helperText('Bash, run as root in a separate container while the server is stopped, like the install script of an egg. The files of the server are in /mnt/server. curl, wget, unzip, tar, git and jq are there. A non-zero exit counts as failed.'),
+            $script('uninstall_script', 'Uninstall script')->helperText('Empty hides the Uninstall button.'),
         ]);
     }
 
