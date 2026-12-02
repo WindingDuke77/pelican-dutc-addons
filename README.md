@@ -4,6 +4,8 @@ Admin tools for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - **Egg Catalog**: browse Pelican's public egg index by category and import an egg with one click.
 - **Egg Variables**: find which eggs use a startup variable, and change its default or visibility on many at once.
