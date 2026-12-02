@@ -193,8 +193,8 @@ instead. The Server download column shows "Plain file" or "Needs SteamCMD" for e
 2. Click Install on a build and confirm. The download can take a minute or two.
 3. Start the server to use the new build.
 
-For a build that is not listed, click Install a build by name. Enter the build's folder name (number, dash, 40 letters
-and digits) or the full link to its `fx.tar.xz`. Only the `alpine` folder is replaced. Resources, `server.cfg` and
+For a build that is not listed, click Install a build by name. Enter the full link to its `fx.tar.xz` from Cfx.re, or an
+older build's folder name (number, dash, 40 letters and digits). Only the `alpine` folder is replaced. Resources, `server.cfg` and
 `txData` stay as they are. Reinstalling the server goes back to the version set on the Startup page.
 
 ## Plugins (Rust) and Mods (Hytale)
