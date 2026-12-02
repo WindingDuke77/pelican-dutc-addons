@@ -91,7 +91,7 @@ your nodes in the same way as an egg's install script.
 2. Click New mod and enter a name.
 3. Pick a preset, or write your own scripts.
 4. In the install script, replace `PASTE-ADDRESS-HERE` with the real download address. Change the folder and file name.
-5. Click Uninstall script and make the same changes there.
+5. Make the same changes in the uninstall script box below it.
 6. Save.
 
 | Field | Needed | What to enter |
@@ -240,7 +240,8 @@ download these files.
 ## Known limits
 
 - A failed mod script is not undone. What it did before the error stays.
-- The script editor loads its code colours from a public website (cdnjs), as Pelican's own editors do.
+- The script boxes load their code colours from a public website (cdnjs), as Pelican's own editors do. When it cannot
+  be reached you get plain text boxes.
 - Uninstall uses the mod's current uninstall script. If you delete a mod, or stop offering it to an egg, it leaves the
   Mod Library on those servers and can no longer be uninstalled there. Its files stay on the server.
 - The scanner reads text only, so well hidden code can fool it. By default it skips Lua files over 1024 KB and `.gma`
