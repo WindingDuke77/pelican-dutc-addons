@@ -16,6 +16,9 @@ final class FiveM
 {
     private const BUILD = '~^https://runtime\.fivem\.net/artifacts/fivem/build_proot_linux/master/(\d{1,7})-([0-9a-f]{40})/fx\.tar\.xz$~';
 
+    /** Where Cfx.re keeps new builds (since late 2026). These addresses do not hold the build number. */
+    private const NEW_BUILD = '~^https://cfx-downloads\.akamaized\.net/prod/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/fx\.tar\.xz$~';
+
     /** The address of a build, from its address or its "number-hash" name; null for anything else. */
     public static function buildUrl(string $input): ?string
     {
@@ -24,9 +27,10 @@ final class FiveM
             $input = "https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/$input/fx.tar.xz";
         }
 
-        return preg_match(self::BUILD, $input) ? $input : null;
+        return preg_match(self::BUILD, $input) || preg_match(self::NEW_BUILD, $input) ? $input : null;
     }
 
+    /** The number in an old address; 0 for a new one, whose number only the lists tell. */
     public static function buildNumber(string $url): int
     {
         return preg_match(self::BUILD, $url, $match) ? (int) $match[1] : 0;
@@ -42,9 +46,10 @@ final class FiveM
     {
         return Cache::remember('dutc-games:fivem:builds', now()->addMinutes(10), function () {
             $builds = [];
-            $add = function (?string $url, ?string $label) use (&$builds) {
-                if ($url = self::buildUrl((string) $url)) {
-                    $number = self::buildNumber($url);
+            $add = function (?string $url, ?string $label, int $number) use (&$builds) {
+                $url = self::buildUrl((string) $url);
+                $number = $url ? self::buildNumber($url) ?: $number : 0;
+                if ($number > 0) {
                     $builds[$number] ??= ['build' => $number, 'url' => $url, 'labels' => []];
                     if ($label && !in_array($label, $builds[$number]['labels'], true)) {
                         $builds[$number]['labels'][] = $label;
@@ -54,14 +59,14 @@ final class FiveM
 
             $channels = (array) Http::timeout(15)->get('https://changelogs-live.fivem.net/api/changelog/versions/linux/server')->throw()->json();
             foreach (['recommended' => 'Recommended', 'latest' => 'Latest', 'optional' => 'Optional', 'critical' => 'Critical'] as $key => $label) {
-                $add($channels["{$key}_download"] ?? null, $label);
+                $add($channels["{$key}_download"] ?? null, $label, (int) ($channels[$key] ?? 0));
             }
 
             // The download page has more builds in its page data. It is a website, not an API, so it may change: then only the four above show.
             try {
                 $html = Http::timeout(15)->get('https://docs.fivem.net/docs/server-download/', ['platform' => 'legacy', 'os' => 'linux'])->throw()->body();
-                foreach (self::pageBuilds($html) as $url) {
-                    $add($url, null);
+                foreach (self::pageBuilds($html) as $url => $number) {
+                    $add($url, null, $number);
                 }
             } catch (Throwable) {
             }
@@ -72,7 +77,7 @@ final class FiveM
         });
     }
 
-    /** @return string[] Linux build addresses in the download page's data */
+    /** @return array<string, int> Linux build addresses in the download page's data => build number, 0 when it is not given */
     public static function pageBuilds(string $html): array
     {
         if (!preg_match('~<script id="__NEXT_DATA__"[^>]*>(.*?)</script>~s', $html, $match)) {
@@ -84,12 +89,12 @@ final class FiveM
         foreach (is_array($legacy) ? $legacy : [] as $channel) {
             foreach ((array) ($channel['linux'] ?? []) as $file) {
                 if (is_array($file) && ($url = self::buildUrl((string) ($file['downloadURL'] ?? '')))) {
-                    $urls[] = $url;
+                    $urls[$url] = preg_match('/(\d{1,7})/', (string) ($file['subtitle'] ?? ''), $number) ? (int) $number[1] : self::buildNumber($url);
                 }
             }
         }
 
-        return array_values(array_unique($urls));
+        return $urls;
     }
 
     /**
@@ -98,7 +103,7 @@ final class FiveM
      */
     public function install(Server $server, string $url): void
     {
-        $url = self::buildUrl($url) ?? throw new InvalidArgumentException('That is not a FiveM Linux build from runtime.fivem.net.');
+        $url = self::buildUrl($url) ?? throw new InvalidArgumentException('That is not a FiveM Linux build from Cfx.re.');
         $folder = trim((string) config('dutc-games.fivem.folder', 'alpine'), '/');
         if (!Games::safePath($folder)) {
             throw new RuntimeException('The FiveM folder in the panel\'s settings is not a valid path.');

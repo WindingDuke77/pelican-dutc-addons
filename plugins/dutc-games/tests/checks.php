@@ -123,10 +123,15 @@ $check('build number', FiveM::buildNumber("https://runtime.fivem.net/artifacts/f
 foreach (['http://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/1-' . $hash . '/fx.tar.xz', 'https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/1-' . $hash . '/server.7z', "1-$hash/../x", 'https://evil.example/fx.tar.xz', '38435'] as $bad) {
     $check('build refuses ' . $bad, FiveM::buildUrl($bad), null);
 }
+$new = 'https://cfx-downloads.akamaized.net/prod/01a23105-a67f-78e3-9b08-b9484342f464/fx.tar.xz';
+$check('new build address', FiveM::buildUrl($new), $new);
+foreach (['http' . substr($new, 5), str_replace('fx.tar.xz', 'server.7z', $new), str_replace('/prod/', '/prod/../', $new), str_replace('cfx-downloads', 'other', $new), $new . '?x=1', "$new\n"] as $bad) {
+    $check('new build refuses ' . json_encode($bad), FiveM::buildUrl($bad), $bad === "$new\n" ? $new : null);
+}
 $page = '<script id="__NEXT_DATA__" type="application/json">' . json_encode(['props' => ['pageProps' => ['legacy' => [
-    'latest' => ['linux' => [['downloadURL' => "https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/38781-$hash/fx.tar.xz"], ['downloadURL' => 'https://evil.example/fx.tar.xz']], 'windows' => [['downloadURL' => 'https://x.example/server.7z']]],
+    'latest' => ['linux' => [['downloadURL' => "https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/38781-$hash/fx.tar.xz"], ['downloadURL' => $new, 'subtitle' => 'build 38758'], ['downloadURL' => 'https://evil.example/fx.tar.xz']], 'windows' => [['downloadURL' => 'https://x.example/server.7z']]],
 ]]]]) . '</script>';
-$check('builds on the download page', FiveM::pageBuilds($page), ["https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/38781-$hash/fx.tar.xz"]);
+$check('builds on the download page', FiveM::pageBuilds($page), ["https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/38781-$hash/fx.tar.xz" => 38781, $new => 38758]);
 $check('download page changed', FiveM::pageBuilds('<html></html>'), []);
 
 // uMod.

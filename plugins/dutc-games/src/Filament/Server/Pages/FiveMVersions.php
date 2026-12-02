@@ -44,14 +44,15 @@ class FiveMVersions extends GamePage
         return $this->can(SubuserPermission::FileCreate, SubuserPermission::FileDelete);
     }
 
-    private function install(string $url): string
+    private function install(string $url, int $build = 0): string
     {
         app(FiveM::class)->install($this->server(), $url);
-        $build = FiveM::buildNumber((string) FiveM::buildUrl($url));
-        Run::finish($this->server()->id, 'fivem', ['build' => $build, 'url' => FiveM::buildUrl($url)]);
-        Activity::event('server:file.pull')->property(['directory' => '/', 'url' => FiveM::buildUrl($url), 'fivem_build' => $build])->log();
+        $url = (string) FiveM::buildUrl($url);
+        $build = $build ?: FiveM::buildNumber($url);
+        Run::finish($this->server()->id, 'fivem', ['build' => $build ?: null, 'url' => $url]);
+        Activity::event('server:file.pull')->property(['directory' => '/', 'url' => $url, 'fivem_build' => $build])->log();
 
-        return "Installed build $build. Start the server to use it.";
+        return 'Installed ' . ($build ? "build $build" : 'the build') . '. Start the server to use it.';
     }
 
     protected function getHeaderActions(): array
@@ -68,11 +69,11 @@ class FiveMVersions extends GamePage
                     TextInput::make('build')
                         ->label('Build')
                         ->placeholder('38435-5c3065c261fb3ba82032fee6803f247198fec221')
-                        ->helperText('The build\'s folder name from runtime.fivem.net (number, dash, 40 letters and digits), or the full link to its fx.tar.xz.')
+                        ->helperText('The full link to its fx.tar.xz from Cfx.re, or the folder name of an older build (number, dash, 40 letters and digits).')
                         ->required()
                         ->rule(fn () => function (string $attribute, $value, $fail) {
                             if (!FiveM::buildUrl((string) $value)) {
-                                $fail('That is not a FiveM Linux build from runtime.fivem.net.');
+                                $fail('That is not a FiveM Linux build from Cfx.re.');
                             }
                         }),
                 ])
@@ -105,7 +106,7 @@ class FiveMVersions extends GamePage
                     ->modalHeading(fn (array $record) => "Install build {$record['build']}?")
                     ->modalDescription('The server must be stopped. The download can take a minute or two.')
                     ->authorize(fn () => $this->canInstall())
-                    ->action(fn (array $record) => $this->attempt(fn () => $this->install($record['url']), 'Could not install that build')),
+                    ->action(fn (array $record) => $this->attempt(fn () => $this->install($record['url'], (int) $record['build']), 'Could not install that build')),
             ])
             ->emptyStateHeading('Could not get the list of builds')
             ->emptyStateDescription('Cfx.re did not answer. Try again in a minute, or install a build by name.')
