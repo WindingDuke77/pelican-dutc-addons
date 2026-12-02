@@ -55,8 +55,8 @@ Admin, Mods uses these role permissions. Give them to a role in Admin, Roles.
 |---|---|
 | `viewList dutc_mod` | See the list in Admin, Mods. |
 | `view dutc_mod` | View a mod. |
-| `create dutc_mod` | Add a mod. |
-| `update dutc_mod` | Edit a mod. |
+| `create dutc_mod` | Add a mod. Also needs `update egg`. |
+| `update dutc_mod` | Edit a mod. Also needs `update egg`. |
 | `delete dutc_mod` | Delete a mod. |
 
 Server pages follow the server's own permissions. Each page except the Mod Library also shows only on servers whose
@@ -68,7 +68,7 @@ Counter-Strike: Global Offensive.
 
 | Page | Egg names that fit | To see the page | For its buttons |
 |---|---|---|---|
-| Mod Library | The mod's "Offered to" list | `file.read` | Install, Reinstall: `file.create`. Uninstall: `file.delete`. Plus what the script steps need. |
+| Mod Library | The mod's "Offered to" list | `file.read` | Install, Reinstall, Uninstall: `file.create`, `file.update` and `file.delete`. |
 | Backdoor Scanner | Garrys Mod, Garry's Mod, GMod | `file.read-content` | Scan now: `file.read-content`. |
 | Workshop | Garrys Mod, Garry's Mod, GMod | `file.read-content` | Write workshop.lua: `file.create` and `file.update`. Download to server: `file.create`. |
 | FastDL | Source games | `file.read-content` | Sync now: `file.read-content`. |
@@ -84,92 +84,84 @@ its egg.
 
 ### Add a mod (admin)
 
+You need the `create dutc_mod` (or `update dutc_mod`) permission and also `update egg`, because a mod's script runs on
+your nodes in the same way as an egg's install script.
+
 1. Go to Admin, Mods. It sits in the same menu group as Eggs.
-2. Click New mod and fill in the fields below.
-3. Save. Use Edit or Delete on a row to change or remove a mod later.
+2. Click New mod and enter a name.
+3. Pick a preset, or write your own scripts.
+4. In the install script, replace `PASTE-ADDRESS-HERE` with the real download address. Change the folder and file name.
+5. Click Uninstall script and make the same changes there.
+6. Save.
 
 | Field | Needed | What to enter |
 |---|---|---|
 | Name | Yes | The name users see. Up to 191 characters. |
-| Download address | Yes | Where the file comes from. Must start with `https://`. Up to 1024 characters. |
-| Description | No | A short note shown under the name. |
-| Save as | Yes | The file name on the server, for example `sodium-0.5.jar`. No ".." or leading slash. |
-| Folder | Yes | The folder to save in, inside the server folder. Starts as `mods`. Use `mods` for Forge and Fabric, `plugins` for Paper and Spigot. No ".." or leading slash. |
 | Offered to | No | The eggs whose servers get this mod. Leave empty for "Every egg". |
-| Install script | No | Steps run after the download. See below. |
-| Uninstall script | No | Steps run when a user clicks Uninstall. The file above is deleted afterwards. |
+| Description | No | A short note shown under the name. |
+| Preset | No | Fills in both scripts, replacing what is there. |
+| Install script | Yes | Bash, run when a user clicks Install or Reinstall. |
+| Uninstall script | No | Bash, run when a user clicks Uninstall. Without one the Uninstall button is not shown. |
 
-### Install script and Uninstall script
+The presets are: Minecraft plugin, Minecraft mod, Minecraft datapack, Minecraft mods from a zip, Rust plugin, Garry's
+Mod addon from a zip, SourceMod plugin, BepInEx plugin, FiveM resource from git, and an empty script.
 
-These are panel steps, not shell scripts. The panel cannot run a shell script inside a server. It does each step
-itself through the node's file and console calls, so only the six steps below exist.
+### How the scripts run
 
-| Step | Takes | What it does | Server permission the user needs |
-|---|---|---|---|
-| `download` | An https address, then a path | Downloads the file to that path. Missing folders are made. | `file.create` |
-| `unzip` | A path | Unpacks that archive into the folder it is in. | `file.archive` |
-| `move` | A from path, then a to path | Moves or renames a file or folder. | `file.update` |
-| `mkdir` | A path | Makes the folder, and any missing folders above it. | `file.create` |
-| `delete` | A path | Deletes that file or folder. | `file.delete` |
-| `command` | The rest of the line | Sends it to the server console as one command. | `control.console` |
-
-- One step per line. Empty lines are skipped. Lines starting with `#` are notes.
-- Paths start in the server folder. No "..", no leading slash and no backslashes.
-- No spaces in paths or addresses, because values are split on spaces. A console command may have spaces.
-- Download addresses must start with `https://`. A script can have at most 50 steps.
-- Console commands are skipped while the server is not running. The result message says how many were skipped.
-- A user sees Install or Uninstall only when they have every permission that script's steps need.
-- The form checks both scripts when you save and names the line that is wrong, for example
-  `Line 2: "run" is not a step. Use download, mkdir, unzip, move, delete, command.`
+- They are real bash scripts. They run in a separate container on the node, as root, like an egg's install script.
+- The server must be stopped. While a script runs, the server shows as installing and cannot be started.
+- The server's files are in `/mnt/server`. The server's startup variables can be read as `$NAME`.
+- `bash`, `curl`, `wget`, `unzip`, `tar`, `git` and `jq` are there. The container image is set in
+  `config/dutc-games.php`, under `mod_library`.
+- `set -e` stops the script at the first command that fails. A script that ends with an error counts as failed.
+- A script that still has `PASTE-ADDRESS-HERE` in it cannot be saved or run.
+- A script can change or delete any file of that server. Only add scripts you trust, and test them on a spare server.
 
 ### What Install, Reinstall and Uninstall do
 
-Install:
+A user needs `file.create`, `file.update` and `file.delete` on the server to see the buttons.
 
-1. The panel checks the mod is offered to this server and that you have the permissions its install script needs.
-2. It makes the folder if it is missing and downloads the file to Folder/Save as.
-3. It records the mod as installed on this server, so Uninstall is offered from here on.
-4. It runs the install script, one step at a time, in order.
-5. You see "Installed" with the mod's name, and are told to restart the server to load it.
+1. You confirm. The panel checks that the server is stopped and not busy.
+2. The script runs. You are taken to the console, which shows it as it runs.
+3. You get a notification that says if it worked.
+4. Start the server to use the change.
 
-Reinstall is the same button on an installed mod. It downloads the file again and runs the install script again.
+Reinstall runs the install script again. If an install script fails, what it already did stays, the server is not
+locked, and Uninstall is offered. If an uninstall script fails, the mod still counts as installed.
 
-Uninstall:
+The game itself is not reinstalled.
 
-1. You confirm the question "Uninstall (name) from this server?".
-2. The panel runs the uninstall script first.
-3. It then deletes the mod's own file from where it was saved at install time, if it is still there. A file that an
-   install step already moved or unpacked away is left out without an error.
-4. It forgets the install. You see "Uninstalled" with the mod's name, and are told to restart the server to unload it.
+### Example
 
-A failed step stops the script. The steps before it stay done and nothing is undone. After a failed install script
-the file is still downloaded and the mod counts as installed, so Uninstall is offered. After a failed uninstall script
-the mod's own file is not deleted and the mod still counts as installed.
+Install script:
 
-### Worked examples
+```bash
+#!/bin/bash
+set -euo pipefail
+cd /mnt/server
 
-A mod pack that comes as a zip holding one folder called `coolpack`. Download address
-`https://example.com/packs/coolpack.zip`, Save as `coolpack.zip`, Folder `mods`. Install script:
+URL="https://example.com/files/ExamplePlugin.jar"
+FOLDER="plugins"
+FILE="ExamplePlugin.jar"
 
-```
-# unpack the pack, then remove the zip
-unzip mods/coolpack.zip
-delete mods/coolpack.zip
-command say CoolPack is installed, restart to load it
+mkdir -p "$FOLDER"
+curl -fsSL -o "$FOLDER/$FILE" "$URL"
 ```
 
-Uninstall script, one line: `delete mods/coolpack`. The zip is already gone by then, which is fine. Users need
-`file.create`, `file.archive`, `file.delete` and `control.console` to install it, and `file.delete` to uninstall it.
+Uninstall script:
 
-A plugin that needs a settings file. Download address `https://example.com/files/exampleplugin-1.2.jar`, Save as
-`ExamplePlugin.jar`, Folder `plugins`. Install script:
+```bash
+#!/bin/bash
+set -euo pipefail
+cd /mnt/server
 
+rm -f "plugins/ExamplePlugin.jar"
 ```
-mkdir plugins/ExamplePlugin
-download https://example.com/files/config.yml plugins/ExamplePlugin/config.yml
-```
 
-Uninstall script, one line: `delete plugins/ExamplePlugin`. The jar itself is deleted for you afterwards.
+### Updating from an older version
+
+Mods made in 1.0.4 or 1.0.5 are changed for you: their download address becomes the same download in bash. The step
+words of 1.0.5 (`download`, `unzip` and so on) are kept as notes in the script, and you write them again in bash.
 
 ## Backdoor Scanner (Garry's Mod)
 
@@ -232,24 +224,23 @@ download these files.
 | Message | What to do |
 |---|---|
 | A page is missing from the server menu | Check the tool is on in Settings, the egg name fits, and the user has the permission to see it. FastDL also needs the bucket, Mods (Hytale) a key, and the Mod Library at least one mod offered to that egg. |
-| "This mod is set up wrongly; ask the admin to check it" | Open the mod in Admin, Mods and save it again. The form names the field or script line that is wrong. |
-| "You may not install" or "You may not uninstall" | The script steps need permissions the user lacks. See the steps table. |
-| "Could not install", "The download failed" | Check the mod's Download address opens and starts with `https://`. |
-| "was downloaded, but its install steps did not finish" or "Could not uninstall" | The message names the failed step, or says the node did not answer. Fix the script, then use Reinstall or Uninstall again. |
-| "console command was skipped because the server is not running" | Start the server, then use Reinstall or send the command by hand. |
-| "Stop the server first." | FiveM builds install only while the server is stopped. |
+| "This mod is not set up fully" | Open the mod in Admin, Mods. The script is empty or still has `PASTE-ADDRESS-HERE` in it. |
+| "Scripts are turned off for this server" | Set "Run Install Script?" for that server in Admin, Servers, so it is not on Skip. |
+| "The server is busy or not available right now" | It is installing, suspended, moving or restoring. Wait, then try again. |
+| "Installing (name) failed" or "Uninstalling (name) failed" | The script ended with an error. Read it with View Install Log on the server in Admin, Servers, or watch the console. |
+| "Stop the server first." | Mod scripts and FiveM builds only run while the server is stopped. |
 | "A scan is already running." or "A sync is already running." | Wait for it. A run that has not finished after an hour no longer blocks a new one. |
 | "The scan stopped at the file limit" | The scan checks up to 20,000 files by default (`max_files` in `config/dutc-games.php`). |
 | "Could not unpack that old Workshop file (the panel needs the xz tool)" | Install `xz` on the panel host. |
 | "The panel has no CurseForge API key. Ask the admin to add one." | Put your own key in Settings, API key. |
 | "The author only allows downloads from the CurseForge website" | Download the mod from the link in the message and upload it by hand. |
 | "No game folder found" | FastDL found none of `garrysmod`, `cstrike`, `tf`, `hl2mp`, `dod` or `csgo` in the server folder. |
-| "The node did not answer" or "The site did not answer" | Try again in a minute. |
+| "The node did not answer" or "The site did not answer" | Try again in a minute. A mod script may still have run, so check the server first. |
 
 ## Known limits
 
-- Mod scripts are panel steps only: no shell, no quoting for spaces in paths and no undo for a failed script. A script
-  runs while the page waits, and each call to the node waits up to 300 seconds, so many big downloads can time out.
+- A failed mod script is not undone. What it did before the error stays.
+- The script editor loads its code colours from a public website (cdnjs), as Pelican's own editors do.
 - Uninstall uses the mod's current uninstall script. If you delete a mod, or stop offering it to an egg, it leaves the
   Mod Library on those servers and can no longer be uninstalled there. Its files stay on the server.
 - The scanner reads text only, so well hidden code can fool it. By default it skips Lua files over 1024 KB and `.gma`

@@ -17,6 +17,9 @@ return [
         'hytale' => (bool) env('DUTC_GAMES_HYTALE', true),
     ],
 
+    // The container mod scripts run in. It needs bash; the presets also use curl, unzip and git.
+    'mod_library' => ['image' => 'ghcr.io/pelican-eggs/installers:debian'],
+
     'backdoor_scanner' => [
         'names' => $gmod,
         'tags' => [],

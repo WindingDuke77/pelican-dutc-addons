@@ -10,8 +10,7 @@ Full guide: [DOCS.md](DOCS.md).
 
 ## What it adds
 - **Mod Library**: admins add mods and plugins in Admin, Mods; owners install and uninstall them on a matching server
-  in one click. A mod can have an install script and an uninstall script: one step per line, from `download`,
-  `unzip`, `move`, `mkdir`, `delete` and `command` (a console command, sent only while the server runs).
+  in one click. Each mod has an install script and an uninstall script in bash, with presets to start from.
 - **Backdoor Scanner** (Garry's Mod): reads the server's Lua files, including inside `.gma` packs, and lists suspicious
   code with file, line and why. It never changes files. Expect some false alarms from admin tools.
 - **Workshop** (Garry's Mod): writes `workshop.lua` from a collection or addon links, and downloads items Steam serves
@@ -26,7 +25,7 @@ Full guide: [DOCS.md](DOCS.md).
   such as MinIO, Garage or SeaweedFS also need `DUTC_GAMES_FASTDL_PATH_STYLE=true` and a `_REGION` they accept.
 
 ## Permissions
-Admin, Mods uses the role permission `dutc_mod`. Server pages follow the server's file permissions.
+Admin, Mods uses the role permission `dutc_mod`; adding or editing a mod also needs `update egg`. Server pages follow the server's file permissions.
 
 ## Settings
 Admin, Plugins, DUTC Games, Settings turns each tool on or off and holds the FastDL bucket and the CurseForge key.

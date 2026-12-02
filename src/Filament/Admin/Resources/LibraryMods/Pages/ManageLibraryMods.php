@@ -12,6 +12,6 @@ class ManageLibraryMods extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('New mod')->icon('tabler-plus')];
+        return [CreateAction::make()->label('New mod')->icon('tabler-plus')->modalWidth('5xl')];
     }
 }
