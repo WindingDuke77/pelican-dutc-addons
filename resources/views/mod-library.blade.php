@@ -2,8 +2,8 @@
     {{-- Its own styles, so the page keeps its layout without the other DUTC add-ons. --}}
     <style>
         .dutc-mods { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
-        .dutc-mods-name { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; font-weight: 500; }
-        .dutc-mods-buttons { display: flex; flex-shrink: 0; gap: 8px; }
+        .dutc-mods-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; font-weight: 500; }
+        .dutc-mods-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
         .dutc-mods-note { margin-top: 8px; opacity: .7; font-size: 12px; overflow-wrap: anywhere; }
     </style>
 
