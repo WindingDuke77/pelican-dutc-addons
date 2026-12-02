@@ -4,7 +4,6 @@
 // Runs against a Pelican install's autoloader (for the Laravel and Filament base classes) with this repo's code:
 //   php tests/run.php /var/www/pelican      (deploy.sh runs it before every deploy)
 
-use WindingDuke77\DutcGames\Models\LibraryMod;
 use WindingDuke77\DutcAdmin\Models\RedactionRule;
 use WindingDuke77\DutcFiles\Filament\Server\Widgets\FolderTree;
 use WindingDuke77\DutcFiles\Services\GitImporter;
@@ -45,14 +44,6 @@ foreach ([
     'branch space' => ['https://github.com/a/b', 'a b'],
 ] as $name => [$url, $branch]) {
     $check("git refuses $name", GitImporter::parse($url, $branch), null);
-}
-
-// Mod paths may not climb out of the server folder.
-foreach (['mods', 'plugins/sub', 'x.jar', 'a..b'] as $ok) {
-    $check("safePath allows $ok", LibraryMod::safePath($ok), true);
-}
-foreach (['', '..', '../x', 'a/../b', 'a/..', '/etc', 'a\\b', "a\0b"] as $bad) {
-    $check('safePath refuses ' . json_encode($bad), LibraryMod::safePath($bad), false);
 }
 
 // Folder tree paths come from the browser.

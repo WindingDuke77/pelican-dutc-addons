@@ -17,18 +17,20 @@
                         <span>{{ $mod->name }}</span>
                         @php $here = in_array((int) $mod->id, $installed, true); @endphp
                         <div class="dutc-mods-buttons">
-                            @if ($canInstall[$mod->id] ?? false)
-                                <x-filament::button size="sm" icon="tabler-download" :color="$here ? 'gray' : 'primary'" wire:click="install({{ (int) $mod->id }})" wire:loading.attr="disabled">{{ $here ? 'Reinstall' : 'Install' }}</x-filament::button>
+                            @if ($mayRun)
+                                <x-filament::button size="sm" icon="tabler-download" :color="$here ? 'gray' : 'primary'" wire:click="install({{ (int) $mod->id }})" wire:confirm="{{ $here ? 'Reinstall' : 'Install' }} {{ $mod->name }}? The server must be stopped." wire:loading.attr="disabled">{{ $here ? 'Reinstall' : 'Install' }}</x-filament::button>
                             @endif
-                            @if ($here && ($canUninstall[$mod->id] ?? false))
-                                <x-filament::button size="sm" icon="tabler-trash" color="danger" wire:click="uninstall({{ (int) $mod->id }})" wire:confirm="Uninstall {{ $mod->name }} from this server?" wire:loading.attr="disabled">Uninstall</x-filament::button>
+                            @if ($mayRun && $here && filled($mod->uninstall_script))
+                                <x-filament::button size="sm" icon="tabler-trash" color="danger" wire:click="uninstall({{ (int) $mod->id }})" wire:confirm="Uninstall {{ $mod->name }}? The server must be stopped." wire:loading.attr="disabled">Uninstall</x-filament::button>
                             @endif
                         </div>
                     </div>
                     @if ($mod->description)
                         <p class="dutc-mods-note">{{ $mod->description }}</p>
                     @endif
-                    <p class="dutc-mods-note">{{ $here ? 'Installed. Saved' : 'Saves' }} to {{ $mod->folder }}/{{ $mod->file_name }}</p>
+                    @if ($here)
+                        <p class="dutc-mods-note">Installed</p>
+                    @endif
                 </x-filament::section>
             @endforeach
         </div>
