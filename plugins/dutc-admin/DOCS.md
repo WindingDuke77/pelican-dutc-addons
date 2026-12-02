@@ -1,0 +1,197 @@
+# DUTC Admin guide
+
+DUTC Admin adds admin tools to the Pelican panel: an egg catalogue, bulk edits for egg variables and tags, game
+packages, server cloning, egg switching groups, audit log redaction, node locations and a migrator from Pterodactyl or
+another Pelican panel.
+
+Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own. Egg Switching is used by the Change version feature of
+DUTC Servers, and DUTC Metrics shows a table by location when DUTC Admin is installed.
+
+## Install, update and uninstall
+
+1. Go to Admin, Plugins and choose Import.
+2. Pick `dutc-admin.zip`, then choose Install.
+
+To update, import the newer zip the same way.
+
+Uninstalling drops the add-on's own tables. This deletes your locations, packages, switch groups, redaction rules and
+the list of past imports. Servers, users, nodes and eggs made with the add-on are normal Pelican records and are not
+in these tables.
+
+## Settings
+
+Go to Admin, Plugins, DUTC Admin, Settings. Values are saved to the panel's `.env` file. A part that is off is not
+shown and does nothing. Its saved data is kept for when it is turned on again. A page that you turn on or off shows
+from the next page load.
+
+| Setting | .env name | Default | What it does |
+| --- | --- | --- | --- |
+| Egg Catalog | `DUTC_ADMIN_EGG_CATALOG` | On | Shows the Egg Catalog page. |
+| Egg Variables | `DUTC_ADMIN_EGG_VARIABLES` | On | Shows the Egg Variables page. |
+| Tags | `DUTC_ADMIN_TAGS` | On | Shows the Tags page. |
+| Packages | `DUTC_ADMIN_PACKAGES` | On | Shows the Packages page. |
+| Egg Switching | `DUTC_ADMIN_SWITCH_GROUPS` | On | Shows the Egg Switching page. |
+| Redaction Rules | `DUTC_ADMIN_REDACTION` | On | Shows the page. Off also stops redacting new audit log entries. |
+| Locations | `DUTC_ADMIN_LOCATIONS` | On | Shows the Locations page. |
+| Migrator | `DUTC_ADMIN_MIGRATOR` | On | Shows the Migrator page. |
+| Clone and Create Package on the server page | `DUTC_ADMIN_SERVER_ACTIONS` | On | Shows the two buttons. |
+| Server owners may switch eggs within a group | `DUTC_EGG_SWITCHING` | Off | Lets owners use switch groups. |
+| Egg Catalog: fetch the list again after (minutes) | `DUTC_ADMIN_CATALOG_CACHE_MINUTES` | 360 | 5 to 10080. |
+
+## Permissions
+
+Root Admins can use everything. For other admin roles, set permissions in Admin, Roles.
+
+The add-on adds four permission groups. Each has `viewList`, `view`, `create`, `update` and `delete`, for example
+`create dutc_package`. The other pages use permissions that Pelican already has.
+
+| Permission | What it allows |
+| --- | --- |
+| `dutc_package` | The Packages page. `create dutc_package` also allows the Create Package button. |
+| `dutc_switch_group` | The Egg Switching page and its groups. |
+| `dutc_redaction_rule` | The Redaction Rules page and its rules. |
+| `dutc_location` | The Locations page and its locations. |
+| `import egg` | The Egg Catalog page. |
+| `update egg` | The Egg Variables page. |
+| `update node` and `update egg` | The Tags page. Both are needed. |
+| `create server` | Create server on a package, and the Clone button. |
+| `update settings` | The on and off button on the Egg Switching page. |
+| `create user`, `create node` and `create server` | The Migrator page. All three are needed. |
+
+## Egg Catalog
+
+Find it at Admin, Egg Catalog, in the same menu group as Eggs. It lists the game and app eggs published by the Pelican
+community.
+
+1. Type in the search box, or pick a category from All categories.
+2. Choose Import on an egg. You see "Imported" with the egg's name. The egg is now in Eggs, where you can edit it.
+3. Choose Refresh to fetch the list again before the cache time is up.
+
+An egg that is already in the panel shows an Installed badge and has no Import button.
+
+## Egg Variables
+
+Find it at Admin, Egg Variables, in the same menu group as Eggs. It lists every startup variable of every egg, with
+its default, rules, tags and whether users can see or edit it. Filter by Egg or Variable, or search by env variable.
+
+1. Use the Users see and Users edit switches on a row to change one variable.
+2. To change many, tick the rows and choose a bulk action: Set default, Users see and edit, Users see, cannot edit, or
+   Hidden from users.
+3. For Set default, type the New default value. Leave it empty for no default.
+
+Set default only changes a variable when that egg's own rules accept the value. The result says "Updated 3 of 5" and
+names the ones that refused. New defaults apply to servers created after the change.
+
+## Tags
+
+Find it at Admin, Tags, in the same menu group as Nodes. It lists every tag in use, with how many nodes, eggs and
+packages have it. You add tags on a node or an egg. A tag exists while something uses it.
+
+1. Choose Rename on a tag, type the New name and confirm. It is renamed on every node, egg and package.
+2. Choose Remove and confirm. It is removed everywhere. Packages that used it to pick nodes will pick from all nodes.
+
+## Packages
+
+Find it at Admin, Packages, in the same menu group as Eggs. A package saves a game, image and limits once.
+
+1. Choose New package. Set the name, Game (egg), Docker image, CPU, Memory, Disk, Backups, Databases, Extra ports and
+   Node tags. For CPU, Memory and Disk, 0 means unlimited. Leave Docker image empty to use the egg's first image.
+2. Leave Node tags empty to allow any node. With tags set, only nodes with these tags are used.
+3. To make a server, choose Create server on the package. Type the Server name and pick the Owner.
+
+The panel picks a node with room that your role may use, takes its first free port and installs the server. You see
+"Created" with the server name, "It is installing now." and an Open button. The server uses the egg's default startup
+values.
+
+## Clone and Create Package
+
+Both buttons are on the admin server page.
+
+- Clone needs `create server`. It makes a new server with the same game, image, startup settings and limits, on the
+  first free port, trying the same node first. Type the Server name and pick the Owner, then choose Clone. Files,
+  databases and backups are not copied.
+- Create Package needs `create dutc_package`. It saves the server's game, image and limits as a package. Type the
+  Package name and an optional description, then choose Create package. The new package has no node tags.
+
+## Egg Switching
+
+Find it at Admin, Egg Switching, in the same menu group as Eggs. A switch group is a set of eggs. A server using any
+egg in a group may switch to any other egg in that group. Owners do the switch with Change version in DUTC Servers.
+
+1. Choose New group. Type a name, for example "Minecraft Java", and pick at least two eggs.
+2. Choose Let users switch eggs and confirm. The page then says "Switching is on". This needs `update settings`.
+3. To stop it, choose Turn switching off. Your groups are kept. Admins can always switch.
+
+## Redaction Rules
+
+Find it at Admin, Redaction Rules. A rule replaces matching text before an audit log entry is saved, for example a
+password typed into the console.
+
+1. Choose New rule and type a name.
+2. Type the Pattern (regular expression). Example: `(?i)(?<=/login )\S+` hides what follows /login.
+3. Set the replacement. The default is `[redacted]`. Leave enabled on and save.
+
+Rules apply to every new audit log entry. Entries already saved are not changed.
+
+## Locations
+
+Find it at Admin, Locations, in the same menu group as Nodes. A location groups nodes by where they are.
+
+1. Choose New location.
+2. Type the Name, a short code such as uk or us-east. Use letters, numbers, dashes and underscores, up to 60.
+3. Add a description if you want one, pick the Nodes and save.
+
+A node can be in one location only, so nodes already placed elsewhere are not offered. The list shows how many nodes
+and servers each location has.
+
+## Migrator
+
+Find it at Admin, Migrator. It brings users, nodes, ports, eggs and servers over from Pterodactyl 0.7 or 1.x, or from
+another Pelican panel. Users keep their passwords.
+
+1. Choose Download export script. Copy `dutc-export.php` to the old panel's machine.
+2. On that machine run `php dutc-export.php /var/www/pterodactyl > dutc-export.json`, using the old panel's folder.
+   The script only reads.
+3. Upload `dutc-export.json` under "2. Upload the export", then choose Check file. "In the file" shows how many
+   users, locations, nodes, eggs and servers it holds, and how many are already here.
+4. Under "3. Match the eggs", pick an egg here for each old egg, or Import it from the file. Servers on an egg that
+   is left out are skipped.
+5. Choose Test import. It runs the import and undoes it. You see "Test import: nothing was kept" with the counts.
+6. Choose Import and confirm. You see "Imported" with the counts and any warnings.
+7. Point each node's Wings at this panel. Nothing is sent to the nodes before that. Servers keep their ids, so a node
+   finds the files it already has.
+8. Delete every copy of the export file. It holds password hashes. The panel deletes its uploaded copy itself.
+
+Anything already here is reused or skipped: a user with the same email, a node with the same address, a location or
+port that exists, and a server with the same id. Old Root Admins become Root Admins here. The Imports list shows the
+last 10 imports.
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| "The catalogue could not be loaded. Try Refresh in a minute." | The egg index could not be fetched. Choose Refresh. |
+| "Could not import" with an egg name | The reason is shown under the title. Fix it and import again. |
+| "Its rules refuse that value on:" | Those eggs do not accept the new default. Pick a value their rules allow. |
+| "No node has enough free memory, disk and CPU for this server." | Free up a node, or lower the limits. |
+| "No node with room for this server has a free port. Add ports to a node first." | Add ports to a node. |
+| The Egg Switching button is greyed out | Set `DUTC_EGG_SWITCHING` to true or false in the server environment. |
+| "Set by the server environment, so not changed here:" | Change the named values in the server environment. |
+| "That is not a valid regular expression." | Correct the pattern. Type it without delimiters. |
+| "Upload the export file first." | Upload the file, then choose Check file again. |
+| "This is not a file made by dutc-export.php." or "The file has no ... list." | Run the export again and upload it. |
+| "The import failed, nothing was changed" | Read the reason shown, fix it and import again. |
+| "Server ... was skipped:" with a reason | The reason says what was missing, for example its egg was left out. |
+| "Username ... was taken here" | That user was given a new username, shown in the warning. Tell the user. |
+
+## Known limits
+
+- The Egg Catalog only lists eggs served from the pelican-eggs organisation on GitHub. Installed is matched by name.
+- Clone gives the new server one port. Files, databases and backups are not copied.
+- Deleting an egg deletes the packages that use it.
+- Switch groups do nothing while switching is off, and owners need DUTC Servers to switch.
+- Redaction does not change audit log entries that are already saved. If a rule cannot be run on a piece of text,
+  the whole text is replaced.
+- The Migrator does not move subusers, databases, backups or schedules.
+- The export file can be up to 50 MB. At most 8 warnings are shown after an import.
+- A test import only counts eggs set to Import it from the file. It does not import them.

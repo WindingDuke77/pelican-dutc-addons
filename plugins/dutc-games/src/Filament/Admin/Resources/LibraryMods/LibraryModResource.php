@@ -16,8 +16,10 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use InvalidArgumentException;
 use WindingDuke77\DutcGames\Filament\Admin\Resources\LibraryMods\Pages\ManageLibraryMods;
 use WindingDuke77\DutcGames\Models\LibraryMod;
+use WindingDuke77\DutcGames\Services\ModScript;
 
 class LibraryModResource extends Resource
 {
@@ -52,6 +54,14 @@ class LibraryModResource extends Resource
             }
         };
 
+        $script = fn () => function (string $attribute, mixed $value, Closure $fail) {
+            try {
+                ModScript::parse((string) $value);
+            } catch (InvalidArgumentException $exception) {
+                $fail($exception->getMessage());
+            }
+        };
+
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(191),
             TextInput::make('download_url')->label('Download address')->required()->url()->startsWith(['https://'])->maxLength(1024),
@@ -65,6 +75,10 @@ class LibraryModResource extends Resource
                 ->searchable()
                 ->placeholder('Every egg')
                 ->columnSpanFull(),
+            Textarea::make('install_script')->label('Install script')->rows(4)->rule($script)->columnSpanFull()
+                ->helperText('Optional, run after the download. ' . ModScript::HELP . ' Console commands are skipped while the server is off.'),
+            Textarea::make('uninstall_script')->label('Uninstall script')->rows(4)->rule($script)->columnSpanFull()
+                ->helperText('Optional, run when a user clicks Uninstall. The file above is deleted afterwards.'),
         ]);
     }
 

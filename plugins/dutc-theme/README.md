@@ -4,6 +4,8 @@ A dark slate theme for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - Server cards with a status dot, address and node, CPU, memory, disk and players (with the Player Counter plugin).
 - A sidebar on the server list, and on server pages a live summary of the server above its menu.

@@ -1,0 +1,200 @@
+# DUTC Servers guide
+
+DUTC Servers adds server pages and tools to Pelican: Server Details, Change version, favourite servers, a Kill button
+that is always there, boxes on the backup and subuser lists, Reduced logging, Server Splitter and Backup Explorer.
+
+Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own and with any theme. Some extras use other add-ons:
+
+- DUTC Theme draws the favourite stars, on its server cards and in its sidebar.
+- DUTC Network gives Server Details a domain as the address, and a "Primary domain" button.
+- The Player Counter plugin gives Server Details the hostname, map and players.
+- DUTC Admin's Egg Switching adds its egg groups to Change version.
+
+## Install, update and uninstall
+
+Go to Admin, Plugins, Import, pick `dutc-servers.zip`, then press Install. To update, import the newer zip.
+
+Uninstalling drops the add-on's tables: favourites, the record of split servers, the Game names of backups and the
+Reduced logging choices. Servers that were split stay as ordinary servers, but deleting one no longer gives its share
+back. Delete them first if you want the memory, disk and CPU returned.
+
+## Settings
+
+Open Admin, Plugins, DUTC Servers, Settings. A part that is off is not shown, and Pelican's own pages work as usual.
+Saving shows "Settings saved".
+
+| Setting | .env name | Default | What it does |
+|---|---|---|---|
+| Favourite servers, listed first | `DUTC_SERVERS_FAVOURITES` | On | Stars, and favourites first in the server list. |
+| Kill button always on the console | `DUTC_SERVERS_KILL` | On | Adds Kill to the console page. |
+| Server Details page | `DUTC_SERVERS_DETAILS` | On | Shows the Server Details page. |
+| Change version | `DUTC_SERVERS_VERSION_SWITCH` | On | Shows the Change version button. |
+| Backup and subuser extras | `DUTC_SERVERS_LIST_EXTRAS` | On | The boxes, the Game, 2FA and Last active columns, the audit log by day. |
+| Reduced logging per subuser | `DUTC_SERVERS_REDUCED_LOGGING` | On | Shows the Reduced logging switch on the subuser list. |
+| Backup Explorer | `DUTC_SERVERS_BACKUP_EXPLORER` | On | Lets users browse and restore from backups. |
+| Server Splitter | `DUTC_SPLITTER_ENABLED` | Off | Turns splitting on. Same switch as "Allow splitting" below. |
+| Backup Explorer: most files a backup may list | `DUTC_EXPLORER_MAX_ENTRIES` | 100000 | From 1000 to 1000000. Bigger backups are not listed. |
+| Primary domain as the address on Server Details | `DUTC_SERVERS_DOMAINS` | On | Needs DUTC Network enabled. |
+| Hostname, map and players on Server Details | `DUTC_SERVERS_PLAYERS` | On | Needs the Player Counter plugin enabled. |
+| Egg switching groups in Change version | `DUTC_SERVERS_SWITCH_GROUPS` | On | Needs DUTC Admin enabled. |
+
+The limits for splitting are set in Admin, Server Splitter:
+
+| Setting | .env name | Default | What it does |
+|---|---|---|---|
+| Allow splitting | `DUTC_SPLITTER_ENABLED` | Off | Turns Server Splitter on for server pages. |
+| Games a split server may use | `DUTC_SPLITTER_EGGS` | All eggs | The eggs offered for a new split server. |
+| Least memory per server (MiB) | `DUTC_SPLITTER_MIN_MEMORY` | 512 | Both servers keep at least this much memory. |
+| Least disk per server (MiB) | `DUTC_SPLITTER_MIN_DISK` | 1024 | Both servers keep at least this much disk. |
+| Least CPU per server (%) | `DUTC_SPLITTER_MIN_CPU` | 50 | Both servers keep at least this much. 100% is one core. |
+| Most split servers per server | `DUTC_SPLITTER_MAX_CHILDREN` | 3 | From 1 to 100. |
+
+## Permissions
+
+Admin role permissions are given in Admin, Roles. Root Admins can do everything. The two `splitter` ones are subuser
+permissions, on the server's subuser form under "Server Splitter". Owners and admins always have them.
+
+| Permission | Kind | What it allows |
+|---|---|---|
+| `view settings` | Admin role | Open Admin, Server Splitter. |
+| `update settings` | Admin role | Save Admin, Server Splitter. |
+| `update server` | Admin role | Admin-level Change version, on nodes the role may manage (see Change version). |
+| `splitter.create` | Subuser | Open the Server Splitter page and use "Split server". |
+| `splitter.delete` | Subuser | Open the Server Splitter page and delete servers split from this one. |
+
+Pelican's own subuser permissions that the pages and buttons check:
+
+| Page or button | Subuser permission needed |
+|---|---|
+| Server Details page | None beyond access to the server |
+| "Update Server Name" | `settings.rename` |
+| Version line on Server Details | `startup.read` |
+| Change version | `startup.update` and `settings.reinstall` |
+| Kill | `control.stop` |
+| Boxes above the backup list | `backup.read` |
+| Boxes above the subuser list | `user.read` |
+| Reduced logging switch | `user.update` |
+| Explore and the Backup Explorer page | `backup.read` and `file.read` |
+| Restore in Backup Explorer | `backup.restore` |
+
+## Server Details
+
+Open a server and pick Server Details in the menu. Anyone with access to the server can open it. It shows:
+
+- Server Name, with "Update Server Name" to rename it. This is the name in the panel, not the game's own server name.
+- Server Limits: CPU, Memory, Disk, Backups, Databases and Ports.
+- Server Info: Hostname, Version, Map, Players, Uptime, Address, Node and ID. A value that is not known shows as "--".
+- Usage: CPU, Memory, Disk and Status. The page refreshes every 15 seconds.
+- CPU Usage and Memory Usage graphs, with a 1m or 5m view. They take one sample every 5 seconds.
+- With DUTC Network, Address is the primary domain and a "Primary domain" button picks which one. Without it,
+  Address is the IP and port.
+
+## Change version
+
+The button is on Server Details and on Pelican's Startup page. It shows when the server's egg has a version setting
+(MC_VERSION, MINECRAFT_VERSION, VANILLA_VERSION, VERSION or SERVER_VERSION) or there is another edition to move to.
+
+1. Make a backup, then stop the server.
+2. Press "Change version".
+3. Pick an Edition and type a Version, for example 1.21.4 or latest. Leave Version empty to leave it as it is.
+4. Press "Reinstall with this version".
+
+The server is reinstalled. Worlds and config files stay, but mods and plugins may not work on another edition or
+version. The change is written to the audit log. The editions offered depend on who asks:
+
+- Admins on a Minecraft server get Vanilla Minecraft, Paper, Purpur, Spigot, Folia, Fabric, Quilt, Forge Minecraft
+  and NeoForge, where those eggs exist, plus any DUTC Admin switch group that holds the server's egg.
+- Everyone else gets the switch groups that hold the server's egg, and only while DUTC Admin's Egg Switching is on.
+
+## Favourite servers
+
+Each user has their own favourites. The star is on the DUTC Theme's server cards and in its server sidebar. Click the
+star beside a server's name to add it ("Add to favourites"). The server list reloads with your favourites first, then
+the other servers. Click the star again to remove it ("Remove from favourites").
+
+## Kill
+
+Pelican shows its own Kill only while a server is stopping. This add-on keeps a Kill button on the console page the
+rest of the time. It can be pressed while the server is running, and it asks you to confirm first.
+
+## Boxes and columns on backups and subusers
+
+- Backups: "Backup storage" (space used by finished backups) and "Total backups" (how many, out of the limit).
+  The size column is labelled "Compressed size". A "Game" column shows the egg the server ran when the backup was
+  made. Backups made before the add-on was installed show "Unknown".
+- Subusers: "Subusers", "Without 2FA" and "Recent changes" (the last five subuser changes). The list gains "2FA"
+  and "Last active" columns.
+- The audit log is grouped by day, newest first.
+
+## Reduced logging
+
+Open the server's subuser list and turn on "Reduced logging" for a subuser. From then on their file reads, file
+downloads and console commands are still logged, but without which file or which command. Earlier entries are not
+changed. Turn the switch off to log details again.
+
+## Server Splitter
+
+A split moves part of a server's memory, disk and CPU into a new server on the same node, for the same owner.
+Deleting the new server gives its share back.
+
+An admin sets it up in Admin, Server Splitter: turn on "Allow splitting", pick the games a split server may use (or
+leave it empty for all eggs), set the least memory, disk and CPU and the most split servers per server, then press
+Save.
+
+Owners, and subusers with a `splitter` permission, then find Server Splitter in the server's menu:
+
+1. Press "Split server".
+2. Fill in Name and Game, then "Memory to move (MiB)", "Disk to move (MiB)" and "CPU to move (%)".
+3. Press Split. You see "Created" with the new name. The new server installs and appears in your server list.
+
+The new server gets its own port: one of this server's extra ports if it has one, otherwise a free port on the node.
+If it took one of this server's extra ports, restart this server to free the port. A subuser who splits a server gets
+the same permissions on the new one. To remove a split server, press Delete on its row, then "Delete it". The server,
+its files and its backups are deleted for good, and its memory, disk and CPU go back. The share also goes back when
+an admin deletes the server elsewhere. Splits and deletions are written to the audit log.
+
+## Backup Explorer
+
+Backups are read and restored on Pelican's queue worker. If "Reading the backup" never ends, check it is running.
+
+1. Open the server's backup list and press "Explore" on a finished backup.
+2. Wait while the page shows "Reading the backup". Big backups can take a few minutes. The page updates by itself.
+3. Click folders to open them. Each row shows Name, Size and Modified.
+4. Press "Restore" on a file or folder.
+5. Choose "Where it was" or "Another folder", and type the folder, for example `restored/world`. Tick "Replace it if
+   something with the same name is already there" if you want to overwrite. Press Restore.
+
+You get a notification when the restore is done, or one that says it failed. Files are written to a hidden folder
+first and moved into place at the end, so a failed restore leaves the live files as they were. Each restore is written
+to the audit log. A backup's listing is kept for a week, so opening it again is quick.
+
+## Troubleshooting
+
+| Message | What to do |
+|---|---|
+| "Set by the server environment, so not changed here" | Those values are set outside `.env`, for example in Docker. Change them there. |
+| "The panel cannot write its .env file" (Server Splitter) | Set the `DUTC_SPLITTER_` values in the server environment. |
+| "Stop the server first" | Change version only works while the server is offline. |
+| "The admin has locked the version for this game." | Only an admin can change the version on this egg. |
+| "This game does not accept ... as a version." | Type a version the egg allows. |
+| "Fill in these startup settings first" | Fill in the named startup settings, then try again. |
+| "Server splitting is turned off." | An admin turns it on in Admin, Server Splitter. |
+| "This server has unlimited memory or disk" | An admin gives the server limits first. |
+| "This server already has the most split servers allowed" | Delete a split server, or an admin raises the limit. |
+| "There is no free port for the new server." | An admin adds ports to the node. |
+| "The node could not create the new server." | Nothing was taken. Check the node and try again. |
+| "... was not deleted", "Could not check the server files" | The node did not answer. Try again later. |
+| "Backups kept in this storage cannot be explored" | Only backups stored on the node or in S3 can be explored. |
+| "This backup has more than ... files and folders" | An admin raises "Backup Explorer: most files a backup may list". |
+| "This backup could not be read" | Reload the page in a minute to try again. The backup may be damaged. |
+| "... is already in /folder" | Tick "Replace", or pick another folder. |
+| "That folder name is not allowed" | Use a folder inside the server files, without "..". |
+
+## Known limits
+
+- A new split server starts with no backups, databases or extra ports allowed. An admin raises them.
+- Unlimited memory or disk cannot be split. Unlimited CPU is shared, so the new server gets unlimited CPU too.
+- A server that is installing, suspended, restoring a backup or moving cannot be split, and a split is refused when
+  the server already uses more disk than it would keep.
+- Backup Explorer leaves links and device files out of the listing, and a read or restore may take up to an hour.
+- Restored files get new permissions and dates.

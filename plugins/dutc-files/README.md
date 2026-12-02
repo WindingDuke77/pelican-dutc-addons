@@ -4,6 +4,8 @@ File manager extras for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - **Trash**: deleting moves files to a 7-day trash you can restore from. A server near its disk limit deletes for good
   instead, and says so first. Backups leave the trash out.

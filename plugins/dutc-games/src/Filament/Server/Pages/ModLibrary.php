@@ -6,18 +6,21 @@ use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Facades\Activity;
 use App\Models\Server;
-use App\Repositories\Daemon\DaemonFileRepository;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
-use WindingDuke77\DutcGames\Models\LibraryMod;
+use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
+use WindingDuke77\DutcGames\Games;
+use WindingDuke77\DutcGames\Models\Install;
+use WindingDuke77\DutcGames\Models\LibraryMod;
+use WindingDuke77\DutcGames\Services\ModScript;
 
-/** Mods an admin added in Admin, Mods (DUTC Admin add-on), installable on this server with one click. */
+/** Mods an admin added in Admin, Mods (DUTC Admin add-on), installed and uninstalled on this server with one click. */
 class ModLibrary extends Page
 {
     protected static ?string $slug = 'mod-library';
@@ -75,32 +78,24 @@ class ModLibrary extends Page
             return;
         }
 
-        if (!str_starts_with($mod->download_url, 'https://') || !LibraryMod::safePath($mod->folder) || !LibraryMod::safePath($mod->file_name)) {
+        $steps = static::steps($mod->install_script);
+        if ($steps === null || !str_starts_with($mod->download_url, 'https://') || !LibraryMod::safePath($mod->folder) || !LibraryMod::safePath($mod->file_name)) {
             Notification::make()->title('This mod is set up wrongly; ask the admin to check it')->danger()->send();
 
             return;
         }
+        if (!static::may($server, ModScript::permissions($steps))) {
+            Notification::make()->title("You may not install {$mod->name}")->body('Its install steps need permissions you do not have on this server.')->danger()->send();
 
+            return;
+        }
+
+        $path = trim($mod->folder, '/');
         try {
-            $daemon = (new DaemonFileRepository())->setServer($server);
-            $parts = explode('/', trim($mod->folder, '/'));
-            $path = '';
-            foreach ($parts as $part) {
-                $exists = collect($daemon->getDirectory('/' . $path))->contains(fn ($entry) => ($entry['name'] ?? null) === $part);
-                if (!$exists) {
-                    $daemon->createDirectory($part, '/' . $path);
-                }
-                $path = ltrim($path . '/' . $part, '/');
-            }
-
-            // Wings answers only when the download ends; Pelican's default 15 seconds is too short for big mods.
-            // 300 matches fastcgi_read_timeout in Pelican's nginx guide (same helper as DUTC Files' GitImporter).
-            (new class extends DaemonFileRepository {
-                public function getHttpClient(array $headers = []): PendingRequest
-                {
-                    return parent::getHttpClient($headers)->timeout(300);
-                }
-            })->setServer($server)->pull($mod->download_url, '/' . $path, ['filename' => $mod->file_name, 'foreground' => true]);
+            // Wings answers only when the download ends, so Games::daemon waits longer than Pelican's 15 seconds.
+            $daemon = Games::daemon($server);
+            Games::makeFolders($daemon, $path);
+            $daemon->pull($mod->download_url, '/' . $path, ['filename' => $mod->file_name, 'foreground' => true]);
         } catch (Throwable $exception) {
             report($exception);
             Notification::make()->title("Could not install {$mod->name}")->body('The download failed. Ask the admin to check the mod\'s address.')->danger()->send();
@@ -108,19 +103,110 @@ class ModLibrary extends Page
             return;
         }
 
+        // Remembered from here on, so Uninstall is offered even when a later step fails.
+        Install::query()->updateOrCreate(
+            ['server_id' => $server->id, 'source' => 'library', 'project_id' => $mod->id],
+            ['name' => $mod->name, 'folder' => $path, 'file_name' => $mod->file_name, 'file_id' => 0],
+        );
         Activity::event('server:file.pull')->property(['directory' => '/' . $path, 'url' => $mod->download_url, 'mod' => $mod->name])->log();
-        Notification::make()->title("Installed {$mod->name}")->body("Saved as {$path}/{$mod->file_name}. Restart the server to load it.")->success()->send();
+
+        try {
+            $note = ModScript::run($server, $steps);
+        } catch (RuntimeException $exception) {
+            Notification::make()->title("{$mod->name} was downloaded, but its install steps did not finish")->body($exception->getMessage() . ' Ask the admin to check the mod.')->danger()->send();
+
+            return;
+        }
+
+        Notification::make()->title("Installed {$mod->name}")->body("Saved as {$path}/{$mod->file_name}. Restart the server to load it.$note")->success()->send();
+    }
+
+    public function uninstall(int $id): void
+    {
+        $server = Filament::getTenant();
+        abort_unless($server instanceof Server && user()?->can(SubuserPermission::FileDelete, $server), 403);
+
+        $mod = static::mods($server)->firstWhere('id', $id);
+        $install = $mod ? Install::query()->where('server_id', $server->id)->where('source', 'library')->where('project_id', $mod->id)->first() : null;
+        if (!$install) {
+            Notification::make()->title('That mod is not installed on this server')->danger()->send();
+
+            return;
+        }
+
+        // Where the file went at install time, in case the admin changed the mod since.
+        $file = "{$install->folder}/{$install->file_name}";
+        $steps = static::steps($mod->uninstall_script);
+        if ($steps === null || !Games::safePath($file)) {
+            Notification::make()->title('This mod is set up wrongly; ask the admin to check it')->danger()->send();
+
+            return;
+        }
+        if (!static::may($server, ModScript::permissions($steps))) {
+            Notification::make()->title("You may not uninstall {$mod->name}")->body('Its uninstall steps need permissions you do not have on this server.')->danger()->send();
+
+            return;
+        }
+
+        try {
+            $note = ModScript::run($server, $steps);
+            // Its own file last: an install step may already have moved or unpacked it, which is fine.
+            $daemon = Games::daemon($server, 30);
+            if (collect(Games::list($daemon, dirname($file)))->contains(fn ($entry) => ($entry['name'] ?? null) === basename($file))) {
+                $daemon->deleteFiles('/' . dirname($file), [basename($file)]);
+            }
+        } catch (RuntimeException $exception) {
+            Notification::make()->title("Could not uninstall {$mod->name}")->body($exception->getMessage() . ' Ask the admin to check the mod.')->danger()->send();
+
+            return;
+        } catch (Throwable $exception) {
+            report($exception);
+            Notification::make()->title("Could not uninstall {$mod->name}")->body('The node did not answer. Try again in a minute.')->danger()->send();
+
+            return;
+        }
+
+        $install->delete();
+        Activity::event('server:file.delete')->property(['directory' => '/' . dirname($file), 'files' => [basename($file)], 'mod' => $mod->name])->log();
+        Notification::make()->title("Uninstalled {$mod->name}")->body("Restart the server to unload it.$note")->success()->send();
     }
 
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
         $server = Filament::getTenant();
+        $mods = static::mods($server);
+        $installed = $mods->isEmpty() ? [] : Install::query()->where('server_id', $server->id)->where('source', 'library')->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        $can = fn (SubuserPermission $base, ?string $script) => user()?->can($base, $server) && static::may($server, ModScript::permissions(static::steps($script) ?? []));
 
         return [
-            'mods' => static::mods($server),
-            'canInstall' => $server instanceof Server && (bool) user()?->can(SubuserPermission::FileCreate, $server),
+            'mods' => $mods,
+            'installed' => $installed,
+            'canInstall' => $mods->mapWithKeys(fn (LibraryMod $mod) => [$mod->id => $can(SubuserPermission::FileCreate, $mod->install_script)])->all(),
+            'canUninstall' => $mods->mapWithKeys(fn (LibraryMod $mod) => [$mod->id => $can(SubuserPermission::FileDelete, $mod->uninstall_script)])->all(),
         ];
+    }
+
+    /** @return list<array{step: string, values: list<string>}>|null null when the admin's script is not valid */
+    private static function steps(?string $script): ?array
+    {
+        try {
+            return ModScript::parse($script);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /** @param list<SubuserPermission> $permissions */
+    private static function may(Server $server, array $permissions): bool
+    {
+        foreach ($permissions as $permission) {
+            if (!user()?->can($permission, $server)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return Collection<int, LibraryMod> */

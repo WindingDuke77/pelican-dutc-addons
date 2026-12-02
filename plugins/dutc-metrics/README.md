@@ -4,6 +4,8 @@ Fleet metrics and usage history for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - **Admin, Metrics**: CPU and memory across all servers now, their peaks over the last hour, day, week or month,
   headroom against node limits (over-allocation included), network in and out, and tables by node, location (with

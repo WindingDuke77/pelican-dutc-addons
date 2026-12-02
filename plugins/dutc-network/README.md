@@ -4,6 +4,8 @@ Network tools for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - **Central Gateways**: Caddy servers the panel manages, so customers point their own domains at one stable address
   and keep working when a server moves node or port. Add gateways in Admin, Central Gateways (the Caddy admin API

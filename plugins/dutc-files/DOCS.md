@@ -1,0 +1,128 @@
+# DUTC Files guide
+
+DUTC Files adds extras to the server file manager: a trash you can restore from, Git clone and pull, Quick Access
+stars, a folder tree, folder upload, a hidden files switch and SFTP details. Needs Pelican 1.0.0-rc.4 or a later 1.x.
+It works on its own, with any theme.
+
+## Install, update and uninstall
+
+1. Go to Admin, Plugins, Import.
+2. Pick `dutc-files.zip`, then Install.
+
+To update, import the newer zip the same way.
+
+- The trash is cleaned every hour by the panel's scheduler, so the panel's cron job must be running.
+- Uninstalling drops the add-on's own tables: the stars, the saved Git sources and the list of what is in each trash.
+  The `.dutc-trash` folder on each server is not removed, so empty each trash first if you want that space back.
+
+## Settings
+
+Open Admin, Plugins, DUTC Files, Settings. Values are saved to the panel's `.env` file. A part that is off is not
+shown, and Pelican's own file manager works as usual.
+
+| Setting | .env name | Default | What it does |
+|---|---|---|---|
+| Deleting moves files to a trash first | `DUTC_FILES_TRASH` | On | Off: the file manager deletes straight away. |
+| Days files stay in the trash | `DUTC_FILES_TRASH_DAYS` | 7 | 1 to 90. Shown only while the trash is on. |
+| Git clone and pull | `DUTC_FILES_GIT` | On | Shows the Git button. |
+| Stars and the Quick Access box | `DUTC_FILES_QUICK_ACCESS` | On | Shows the star on each row and the Quick Access box. |
+| Folder tree | `DUTC_FILES_FOLDER_TREE` | On | Shows the Folders box. |
+| Upload folder | `DUTC_FILES_UPLOAD_FOLDER` | On | Adds Upload folder to the New menu. |
+| Hidden files switch | `DUTC_FILES_HIDDEN_FILES` | On | Shows the Hidden files button. |
+| SFTP Details | `DUTC_FILES_SFTP_DETAILS` | On | Shows the SFTP Details button. |
+
+- With the trash off, files already in the trash can still be restored. The Trash button stays until it is empty.
+- A new number of days applies to files deleted from then on. Files already in the trash keep their date.
+- A value set by the server environment (Docker, for example) cannot be changed here. Saving then says "Set by the
+  server environment, so not changed here" and names the values. Change those where the environment is set.
+
+## Permissions
+
+The add-on adds no role permissions, so there is nothing to set in Admin, Roles. Everything follows the server's own
+permissions. A subuser needs these:
+
+| Permission | What it allows |
+|---|---|
+| `file.read` | See the star column, Quick Access, the folder tree, the Trash button and the Trash page. |
+| `file.create` | Upload folder, Git Clone, and Restore on the Trash page. |
+| `file.delete` | Move files to the trash, Delete for good and Empty trash. |
+| `file.create` and `file.delete` | Git Pull, because the old copy goes to the trash. |
+| `file.sftp` | SFTP Details. |
+
+New File, New Folder and Download from URL are Pelican's own buttons and keep Pelican's own permission checks.
+
+## The file list toolbar
+
+The add-on changes the file list page only. Its toolbar holds Hidden files, the New menu (New File, New Folder, Upload
+folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash and the search box.
+
+- Upload folder: click New, Upload folder, and pick a folder. It goes into the folder you are in, through Pelican's
+  own uploader, with its sub-folders.
+- Hidden files: click it to hide or show files and folders whose name starts with a dot. The choice is remembered in
+  that browser only.
+- SFTP Details: shows the Host (for example `sftp://node.example.com:2022`), the Username (your panel username, a dot,
+  then the server's short id, for example `user.1a2b3c4d`) and a Launch SFTP button. The password is the one you
+  sign in to the panel with. SSH keys added to your account work too. Use SFTP, not FTP or FTPS.
+
+## Trash
+
+1. Delete a file or folder in the file manager, or select several and delete them.
+2. Confirm with Move to trash. The files stay in the trash for the set number of days, then are deleted for good.
+3. To get one back, click Trash in the toolbar, then Restore on its row. It goes back to where it was.
+
+The Trash page lists Name, Was in, Size, Deleted and Gone for good. Delete for good removes one item now. Empty trash
+removes everything. Back to files returns to the file list. The page is not in the server menu. Open it from the
+Trash button, which shows how many items the trash holds.
+
+Good to know:
+
+- The trash is the `.dutc-trash` folder in the server folder. It is kept out of the file list and the folder tree.
+- The trash counts towards the server's disk limit. Backups leave it out.
+- When a server has used 90% or more of a set disk limit, deleting skips the trash. The question then reads "Delete
+  for good" and warns that it cannot be undone.
+- Stars and saved Git sources for a deleted file or folder are removed with it.
+
+## Git
+
+Clone downloads the latest copy of a public GitHub, GitLab or Codeberg repository into the folder you are in.
+
+1. Click Git, Clone.
+2. Enter the Repository address (the repository's https web address), the Branch (starts as `main`) and, if you want,
+   a Folder name. Leave Folder name empty to use the repository name.
+3. Click Clone.
+
+To update later, open the cloned folder and click Git, Pull, then confirm. The panel downloads the latest copy of the
+saved branch. The old folder goes to the trash first, so local changes can be restored from there. Pull uses the
+trash even when the trash setting is off. Pull is greyed out in folders that were not cloned here.
+
+## Quick Access and the folder tree
+
+- Click the star on a row to add it to Quick Access. Click it again to remove it.
+- The Quick Access box lists your stars. A folder opens in the file list, a file opens in the editor. Clear removes
+  all of them. Stars are kept per user and per server.
+- The Folders box is a tree of the server's folders. Click the arrow to open a folder and its name to go there.
+
+## Troubleshooting
+
+| Message | What to do |
+|---|---|
+| "Could not move that to the trash" | The message names the file it stopped at and the reason. Fix that, then try again. |
+| "That path is too long for the trash." | Rename a folder above it to something shorter first. |
+| "The folder it was in ... no longer exists." | Create that folder again, then restore. |
+| "Something called ... is already in ..." | Rename or move the file that has the same name, then restore. |
+| "Deleted for good", "The server is nearly out of disk space, so the trash was skipped." | Expected at 90% of the disk limit. Empty the trash or free space. |
+| "Some items are past ... days and still here" | The panel's scheduler is not running. Check the cron job that runs `php artisan schedule:run`. |
+| "Use a public GitHub, GitLab or Codeberg repository address and a branch name." | Use the https address of a public repository on one of those three sites. |
+| "Could not download that repository." | Check the address, that it is public, and the branch name (often `main` or `master`). |
+| "Something called ... is already in this folder." | Pick another Folder name, or delete the old folder first. |
+| "Folder names can use letters, numbers, dots, dashes and underscores." | Change the Folder name. |
+| "That path is too long to star" | Quick Access keeps paths up to 700 characters. |
+| "Close a folder first" | The tree keeps up to 40 folders open. |
+
+## Known limits
+
+- Git downloads the repository's archive: no history, no submodules and no private repositories.
+- Files deleted over SFTP skip the trash.
+- The size on the Trash button counts single files. A folder in the trash shows as "Folder" and is not counted.
+- The Hidden files choice is per browser, not per user.
+- The folder tree goes nine folders deep.

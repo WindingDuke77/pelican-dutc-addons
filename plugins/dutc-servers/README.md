@@ -4,6 +4,8 @@ Extra server pages for [Pelican](https://pelican.dev). Part of
 [DUTC add-ons by WindingDuke77](https://github.com/WindingDuke77/pelican-dutc-addons). GPL-3.0, credit kept (see
 `LICENSE` and `NOTICE.md`).
 
+Full guide: [DOCS.md](DOCS.md).
+
 ## What it adds
 - **Server Details**: rename in place, limits, live info (players with the Player Counter plugin), CPU and memory
   graphs with a 1 minute or 5 minute view.
