@@ -9,6 +9,7 @@ use WindingDuke77\DutcGames\Games;
 use WindingDuke77\DutcGames\Services\CurseForge;
 use WindingDuke77\DutcGames\Services\FiveM;
 use WindingDuke77\DutcGames\Services\LuaScanner;
+use WindingDuke77\DutcGames\Services\ModScript;
 use WindingDuke77\DutcGames\Services\Steam;
 use WindingDuke77\DutcGames\Services\Umod;
 
@@ -144,6 +145,44 @@ $files = [
 $check('newest file', CurseForge::newestFile($files), ['id' => 2, 'name' => 'new.jar', 'label' => 'New 2', 'url' => null]);
 $check('no files', CurseForge::newestFile([]), null);
 $check('project link only to curseforge', CurseForge::project(['id' => 5, 'name' => 'X', 'links' => ['websiteUrl' => 'https://evil.example']])['url'] ?? null, '');
+
+// Mod scripts: one step per line, every path inside the server folder, https downloads only.
+$parsed = ModScript::parse("# unpack the pack
+
+Download https://example.com/a.zip mods/a.zip
+unzip mods/a.zip
+  delete mods/a.zip
+command say hello  world");
+$check('script steps', array_column($parsed, 'step'), ['download', 'unzip', 'delete', 'command']);
+$check('script download values', $parsed[0]['values'], ['https://example.com/a.zip', 'mods/a.zip']);
+$check('script command keeps its spaces', $parsed[3]['values'], ['say hello  world']);
+$check('script permissions', array_map(fn ($p) => $p->value, ModScript::permissions($parsed)), ['file.create', 'file.archive', 'file.delete', 'control.console']);
+$check('empty script', ModScript::parse(null), []);
+$refused = function (string $script): ?string {
+    try {
+        ModScript::parse($script);
+    } catch (InvalidArgumentException $exception) {
+        return $exception->getMessage();
+    }
+
+    return null;
+};
+$check('script names the wrong line', str_starts_with((string) $refused("mkdir mods
+run rm -rf /"), 'Line 2: "run" is not a step'), true);
+foreach ([
+    'path climbs' => 'delete ../other-server',
+    'absolute path' => 'delete /etc/passwd',
+    'move climbs' => 'move mods/a.jar ../../a.jar',
+    'download climbs' => 'download https://example.com/a.jar ../a.jar',
+    'http download' => 'download http://example.com/a.jar mods/a.jar',
+    'download without a path' => 'download https://example.com/a.jar',
+    'too many values' => 'delete a b',
+    'empty command' => 'command',
+    'too many steps' => str_repeat("mkdir mods
+", ModScript::MAX_STEPS + 1),
+] as $name => $script) {
+    $check("script refuses $name", $refused($script) !== null, true);
+}
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);
