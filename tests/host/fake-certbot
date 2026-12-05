@@ -1,0 +1,26 @@
+#!/bin/sh
+# A pretend certbot for test_helper.py: makes a self-signed certificate, or fails for a name listed in $FAIL_FILE.
+echo "$*" >> /tmp/dutc-host-test/certbot.log
+command=$1
+name=
+dir=
+while [ $# -gt 0 ]; do
+    case $1 in
+        --cert-name) name=$2; shift ;;
+        --config-dir) dir=$2; shift ;;
+    esac
+    shift
+done
+case $command in
+    register) mkdir -p "$dir/accounts" ;;
+    certonly)
+        if grep -qx "$name" /tmp/dutc-host-test/fail 2>/dev/null; then
+            echo "Some challenges have failed." >&2
+            exit 1
+        fi
+        mkdir -p "$dir/live/$name"
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj "/CN=$name" \
+            -keyout "$dir/live/$name/privkey.pem" -out "$dir/live/$name/fullchain.pem" 2>/dev/null ;;
+    delete) rm -rf "$dir/live/$name" ;;
+esac
+exit 0

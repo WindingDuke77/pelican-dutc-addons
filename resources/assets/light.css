@@ -1,0 +1,17 @@
+/* Over app.css when the page is light. */
+:root {
+  --page: #fbf7fc;
+  --card: #ffffff;
+  --card-2: #f5eff8;
+  --line: #e6dcec;
+  --text: #231b33;
+  --text-2: #655b78;
+  --track: #e4dbeb;
+  --good-text: #006c10;
+  --warn-text: #7a5200;
+  --bad-text: #b32021;
+  --none: #cfc4d8;
+  --info-text: #075a9c;
+  --shadow: 0 6px 22px rgb(60 30 90 / 8%);
+  color-scheme: light;
+}
