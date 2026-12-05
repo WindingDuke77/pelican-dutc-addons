@@ -1,0 +1,19 @@
+{
+    "id": "dutc-status",
+    "name": "DUTC Status",
+    "author": "WindingDuke77",
+    "version": "1.4.3",
+    "description": "Status pages for the panel and for each person, with 90 days of uptime, alerts, notices and maintenance, your own look and domain, locked with a PIN each device enters once",
+    "category": "plugin",
+    "url": "https://hub.pelican.dev/plugins/dutc-status",
+    "update_url": "https://hub.pelican.dev/plugins/dutc-status/update.json",
+    "namespace": "WindingDuke77\\DutcStatus",
+    "class": "DutcStatusPlugin",
+    "panels": [
+        "admin",
+        "app"
+    ],
+    "panel_version": "^1.0.0-rc.4",
+    "api_version": 1,
+    "composer_packages": null
+}

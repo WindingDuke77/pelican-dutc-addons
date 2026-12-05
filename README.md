@@ -2,9 +2,9 @@
 
 **DUTC add-ons by WindingDuke77** ([github.com/WindingDuke77/pelican-dutc-addons](https://github.com/WindingDuke77/pelican-dutc-addons))
 
-Eight free add-ons that give a [Pelican](https://pelican.dev) panel the features hosting companies usually pay for:
+Nine free add-ons that give a [Pelican](https://pelican.dev) panel the features hosting companies usually pay for:
 fleet metrics, gateways for customer domains, a server splitter, a backup explorer, email templates, single sign-on,
-a migrator, game tools and a full dark theme. Each one installs and works on its own; pick the ones you want. Each
+a migrator, game tools, a status page and a full dark theme. Each one installs and works on its own; pick the ones you want. Each
 has a Settings button in Admin, Plugins to turn its parts on or off, including any extra that uses another add-on or
 plugin.
 
@@ -18,13 +18,14 @@ plugin.
 | [DUTC Network](plugins/dutc-network) | Central Gateways for customer domains, Firewall Health, and game subdomains on Cloudflare with per-egg DNS records (A plus SRV). |
 | [DUTC Metrics](plugins/dutc-metrics) | Fleet-wide usage, peaks and headroom by node, location, egg and tag, and usage history on every server. |
 | [DUTC Games](plugins/dutc-games) | Mod Library, GMod Backdoor Scanner, Steam Workshop tools, FiveM versions, Rust and Hytale plugin managers, FastDL. |
+| [DUTC Status](plugins/dutc-status) | Status pages for the panel and for each person, showing nodes, servers and your own checks, with 90 days of uptime, your own look and domain, alerts, notices and maintenance, locked with a PIN each device enters once. |
 
 Each add-on's own README lists its pages, permissions and limits.
 
 ## Requirements
 Pelican 1.0.0-rc.4 or a later 1.x (each `plugin.json` asks for `^1.0.0-rc.4`, so Pelican skips them on 2.x instead of
 breaking pages). The theme needs Node.js and yarn on the panel host to build its CSS; the Docker image has them.
-Metrics, the trash clean-up and gateway resyncs need Pelican's scheduler (the cron entry from Pelican's install guide).
+Metrics, the status page, the trash clean-up and gateway resyncs need Pelican's scheduler (the cron entry from Pelican's install guide).
 Plugin installs, Backup Explorer, FastDL, the backdoor scanner, e-mails and the theme's rebuild run on Pelican's queue
 worker (the Docker image runs one; on a host it is the `pelican-queue` service from Pelican's guide).
 

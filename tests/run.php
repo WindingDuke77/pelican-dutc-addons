@@ -11,7 +11,7 @@ use WindingDuke77\DutcPanel\Whitelabel;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
 $loader = require "$panel/vendor/autoload.php";
-foreach (['dutc-theme' => 'DutcTheme', 'dutc-files' => 'DutcFiles', 'dutc-servers' => 'DutcServers', 'dutc-admin' => 'DutcAdmin', 'dutc-panel' => 'DutcPanel', 'dutc-network' => 'DutcNetwork', 'dutc-metrics' => 'DutcMetrics', 'dutc-games' => 'DutcGames'] as $dir => $namespace) {
+foreach (['dutc-theme' => 'DutcTheme', 'dutc-files' => 'DutcFiles', 'dutc-servers' => 'DutcServers', 'dutc-admin' => 'DutcAdmin', 'dutc-panel' => 'DutcPanel', 'dutc-network' => 'DutcNetwork', 'dutc-metrics' => 'DutcMetrics', 'dutc-games' => 'DutcGames', 'dutc-status' => 'DutcStatus'] as $dir => $namespace) {
     $loader->setPsr4("WindingDuke77\\$namespace\\", __DIR__ . "/../plugins/$dir/src/");
 }
 

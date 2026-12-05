@@ -8,7 +8,7 @@
 set -euo pipefail
 
 SRC=https://github.com/WindingDuke77/pelican-dutc-addons.git
-for id in dutc-files dutc-servers dutc-admin dutc-panel dutc-network dutc-metrics dutc-games; do
+for id in dutc-files dutc-servers dutc-admin dutc-panel dutc-network dutc-metrics dutc-games dutc-status; do
   git fetch -q "$SRC" "refs/heads/hub/$id"
   git push -q "https://github.com/WindingDuke77/pelican-$id.git" "FETCH_HEAD:refs/heads/main"
   echo "pelican-$id: $(git log -1 --format='%h %s' FETCH_HEAD)"
