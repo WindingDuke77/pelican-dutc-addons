@@ -5,8 +5,8 @@
     "version": "1.0.5",
     "description": "Network: Central Gateways for custom domains, Firewall Health, and game subdomains on Cloudflare with per-egg DNS records (A plus SRV)",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/dutc-network",
-    "update_url": "https://hub.pelican.dev/plugins/dutc-network/update.json",
+    "url": "https://pelican.dev/plugins/dutc-network",
+    "update_url": "https://pelican.dev/plugins/dutc-network/update.json",
     "namespace": "WindingDuke77\\DutcNetwork",
     "class": "DutcNetworkPlugin",
     "panels": [
