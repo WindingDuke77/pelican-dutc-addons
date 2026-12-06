@@ -5,8 +5,8 @@
     "version": "1.0.3",
     "description": "Fleet metrics for admins (usage, peaks and headroom by node, egg, tag and location) and a usage history page on every server",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/dutc-metrics",
-    "update_url": "https://hub.pelican.dev/plugins/dutc-metrics/update.json",
+    "url": "https://pelican.dev/plugins/dutc-metrics",
+    "update_url": "https://pelican.dev/plugins/dutc-metrics/update.json",
     "namespace": "WindingDuke77\\DutcMetrics",
     "class": "DutcMetricsPlugin",
     "panels": [
