@@ -33,7 +33,7 @@ On Docker, a new panel image brings its own built CSS without the theme's. The t
 background on the next page view (a minute or two, unstyled meanwhile), as long as the queue is not `sync`.
 
 ## Install
-From the [Pelican hub](https://hub.pelican.dev/plugins) (each add-on is listed under its own name, for example
+From the [Pelican hub](https://pelican.dev/plugins) (each add-on is listed under its own name, for example
 `dutc-theme`): install it from your panel's Admin, Plugins, and the panel tells you when an update is out.
 
 Or download the zips from the [latest release](https://github.com/WindingDuke77/pelican-dutc-addons/releases), then in

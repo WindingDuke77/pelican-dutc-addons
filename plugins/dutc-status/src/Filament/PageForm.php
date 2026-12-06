@@ -134,7 +134,8 @@ final class PageForm
             TextInput::make('footer_url')->label('Footer link')->url()->rule('starts_with:https://,http://')->maxLength(255)->placeholder('https://example.com'),
             CheckboxList::make('parts')->label('What it shows besides the rows')->columnSpanFull()->columns()
                 ->options(fn (Page $record): array => $record->isMain() ? self::PARTS : array_diff_key(self::PARTS, ['machines' => 1, 'certificates' => 1]))
-                ->formatStateUsing(fn (?array $state, Page $record): array => array_values(array_intersect($state ?? array_keys(self::PARTS), array_keys($record->isMain() ? self::PARTS : array_diff_key(self::PARTS, ['machines' => 1, 'certificates' => 1]))))),
+                // From the record: Filament's options cast has already made a null state [], and null means everything.
+                ->formatStateUsing(fn (Page $record): array => array_values(array_intersect($record->parts ?? array_keys(self::PARTS), array_keys($record->isMain() ? self::PARTS : array_diff_key(self::PARTS, ['machines' => 1, 'certificates' => 1]))))),
         ];
     }
 
