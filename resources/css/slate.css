@@ -377,6 +377,41 @@ body:has(.whitelabel-footer) .slate-footer {
     flex: none;
 }
 
+/* Folded sidebar (icons only): one centred column with no group indent or scrollbar, and the footer
+   stacked in the middle. The role line is hidden; Sign out stays in the avatar's menu. */
+.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
+    align-items: center;
+    scrollbar-width: none;
+}
+
+.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-btn ~ .fi-sidebar-group-items {
+    margin-inline-start: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-user-menu-trigger {
+    justify-content: center;
+    padding: 4px;
+}
+
+.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-footer {
+    padding-top: 48px;
+}
+
+.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-database-notifications-btn {
+    transform: none;
+}
+
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .slate-admin-link {
+    left: calc(50% - 20px);
+    bottom: 104px;
+}
+
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .slate-userbar {
+    display: none;
+}
+
 /* ---------- Server sidebar summary ---------- */
 
 .dark .fi-panel-server .fi-tenant-menu {
