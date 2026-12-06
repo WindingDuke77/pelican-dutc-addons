@@ -5,8 +5,8 @@
     "version": "1.0.3",
     "description": "Server pages: Server Details with a version switcher, favourite servers, an always-visible Kill, backup and subuser overviews, Server Splitter and Backup Explorer",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/dutc-servers",
-    "update_url": "https://hub.pelican.dev/plugins/dutc-servers/update.json",
+    "url": "https://pelican.dev/plugins/dutc-servers",
+    "update_url": "https://pelican.dev/plugins/dutc-servers/update.json",
     "namespace": "WindingDuke77\\DutcServers",
     "class": "DutcServersPlugin",
     "panels": [
