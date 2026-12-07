@@ -2,7 +2,7 @@
     "id": "dutc-admin",
     "name": "DUTC Admin",
     "author": "WindingDuke77",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "Admin tools: locations for nodes, and a migrator that brings users, nodes, eggs and servers over from Pterodactyl or another Pelican",
     "category": "plugin",
     "url": "https://pelican.dev/plugins/dutc-admin",

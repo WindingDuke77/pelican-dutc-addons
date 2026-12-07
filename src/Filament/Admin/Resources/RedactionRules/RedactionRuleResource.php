@@ -64,13 +64,14 @@ class RedactionRuleResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('pattern')->fontFamily('mono'),
+                TextColumn::make('pattern')->fontFamily('mono')->limit(50)->tooltip(fn (RedactionRule $record): string => $record->pattern),
                 TextColumn::make('replacement'),
                 IconColumn::make('enabled')->boolean(),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->emptyStateHeading('No redaction rules')
-            ->emptyStateDescription('Add a rule to keep passwords and other secrets out of the audit log. Entries already saved are not changed.');
+            ->emptyStateDescription('Add a rule to keep passwords and other secrets out of the audit log. Entries already saved are not changed.')
+            ->defaultSort('id');
     }
 
     public static function getPages(): array
