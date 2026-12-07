@@ -59,6 +59,39 @@ $rules = [['pattern' => 'password=\S+', 'replacement' => 'password=[redacted]']]
 $check('redacts', RedactionRule::apply('login password=hunter2 now', $rules), 'login password=[redacted] now');
 $check('redacts nested', RedactionRule::apply(['a' => ['b' => 'password=x'], 'n' => 5], $rules), ['a' => ['b' => 'password=[redacted]'], 'n' => 5]);
 $check('redacts text that is not valid UTF-8', RedactionRule::apply("say \xff password=hunter2", $rules), "say \xff password=[redacted]");
+
+// The basic rules: each pattern is valid, hides what it is for and leaves ordinary commands alone.
+foreach (RedactionRule::BASIC as $rule) {
+    $check('basic rule is valid: ' . $rule['name'], RedactionRule::isValid($rule['pattern']), true);
+}
+$basic = array_values(array_filter(RedactionRule::BASIC, fn (array $rule) => $rule['enabled']));
+$all = RedactionRule::BASIC;
+foreach ([
+    ['/login hunter2', '/login [redacted]'],
+    ['register hunter2 hunter2', 'register [redacted]'],
+    ['/l hunter2', '/l [redacted]'],
+    ['rcon_password "abc 123"', 'rcon_password [redacted]'],
+    ['sv_setsteamaccount 0123456789ABCDEF', 'sv_setsteamaccount [redacted]'],
+    ['set password=hunter2 now', 'set password=[redacted] now'],
+    ['api_key: "abc123"', 'api_key: "[redacted]"'],
+    ['https://x.example/file.zip?token=abc&v=2', 'https://x.example/file.zip?token=[redacted]&v=2'],
+    ['https://bob:hunter2@x.example/a.zip', 'https://bob:[redacted]@x.example/a.zip'],
+    ['https://discord.com/api/webhooks/123456/AbC-dEf_123', 'https://discord.com/api/webhooks/123456/[redacted]'],
+    ['token ghp_' . str_repeat('a', 36), 'token [redacted]'],
+    ['say hello everyone', 'say hello everyone'],
+    ['log on', 'log on'],
+    ['op Steve', 'op Steve'],
+    ['/plugins/a.jar', '/plugins/a.jar'],
+] as [$in, $out]) {
+    $check('basic rules: ' . $in, RedactionRule::apply($in, $basic), $out);
+}
+$check('basic rules off by default: email', RedactionRule::apply('player@example.com', $basic), 'player@example.com');
+$check('basic rules when on: email and ip', RedactionRule::apply('player@example.com 203.0.113.5:25565', $all), '[email] [ip]:25565');
+
+// Secret startup variables lose their values; others, and empty values, stay.
+$check('secret variable', RedactionRule::hideSecretVariable('server:startup.edit', ['variable' => 'RCON_PASS', 'old' => '', 'new' => 'x']), ['variable' => 'RCON_PASS', 'old' => '', 'new' => '[redacted]']);
+$check('plain variable', RedactionRule::hideSecretVariable('server:startup.edit', ['variable' => 'MAX_PLAYERS', 'old' => '10', 'new' => '20']), ['variable' => 'MAX_PLAYERS', 'old' => '10', 'new' => '20']);
+$check('other event', RedactionRule::hideSecretVariable('server:console.command', ['variable' => 'API_KEY', 'old' => 'a']), ['variable' => 'API_KEY', 'old' => 'a']);
 ini_set('pcre.jit', '0');
 ini_set('pcre.backtrack_limit', '100');
 $check('fails closed on a regex error', RedactionRule::apply(str_repeat('ab ', 500) . '!=', [['pattern' => '(\w+\s?)+=', 'replacement' => '[redacted]']]), '[redacted]');

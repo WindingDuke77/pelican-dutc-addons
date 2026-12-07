@@ -31,7 +31,7 @@ class AdminToolsProvider extends ServiceProvider
             ActivityLog::creating(function (ActivityLog $log): void {
                 $properties = $log->properties;
                 $array = $properties instanceof Collection ? $properties->toArray() : (array) $properties;
-                $redacted = RedactionRule::redact($array);
+                $redacted = RedactionRule::redact(RedactionRule::hideSecretVariable($log->event, $array));
 
                 if ($redacted !== $array) {
                     $log->properties = $properties instanceof Collection ? collect($redacted) : $redacted;

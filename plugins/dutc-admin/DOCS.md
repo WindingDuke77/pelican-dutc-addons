@@ -133,6 +133,24 @@ password typed into the console.
 
 Rules apply to every new audit log entry. Entries already saved are not changed.
 
+Installing or updating to 1.0.5 adds these basic rules. Edit, turn off or delete any of them. A rule you already have
+with the same name is left alone.
+
+| Rule | On | Hides |
+| --- | --- | --- |
+| Login and register commands | Yes | What follows `/login`, `/l`, `/register`, `/reg`, `/changepassword`, `/cp` and `/auth`. |
+| Game server password commands | Yes | The value after `rcon_password`, `sv_password`, `rcon.password`, `server.password`, `sv_setsteamaccount` and `enablecheats`. |
+| Password, token and key settings | Yes | The value in `password=`, `token:`, `api_key=` and similar, also in links. |
+| Passwords in links | Yes | The password in `https://user:password@host`. |
+| Discord webhook tokens | Yes | The token part of a Discord webhook link. |
+| API tokens | Yes | GitHub, GitLab, Slack, Discord bot and CurseForge style tokens, and `sk-` keys. |
+| Email addresses | No | Every email address. |
+| IP addresses | No | Every IPv4 address. |
+
+Startup variables whose name has PASS, TOKEN, SECRET, KEY, AUTH, GSLT or LICENSE in it, such as `RCON_PASSWORD`, never
+keep their old or new value in the log. An empty value stays empty, so you can still see when one was set. This is
+built in and follows the Redaction Rules setting.
+
 ## Locations
 
 Find it at Admin, Locations, in the same menu group as Nodes. A location groups nodes by where they are.
