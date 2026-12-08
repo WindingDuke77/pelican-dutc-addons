@@ -15,7 +15,7 @@ use WindingDuke77\DutcMetrics\Filament\Admin\Pages\Metrics;
 use WindingDuke77\DutcMetrics\Fleet;
 use WindingDuke77\DutcMetrics\Rollup;
 
-/** CPU or memory over the chosen range: the server's own on a server page, the whole fleet in admin. */
+/** CPU, memory, disk or network over the chosen range: the server's own on a server page, the whole fleet in admin. */
 class UsageChart extends ChartWidget
 {
     use InteractsWithPageFilters;
@@ -51,9 +51,14 @@ class UsageChart extends ChartWidget
 
     public function getHeading(): string
     {
-        $peak = (float) collect($this->points())->filter()->max($this->metric === 'cpu' ? 'cpu_max' : 'memory_max');
+        $points = collect($this->points())->filter();
 
-        return $this->metric === 'cpu' ? 'CPU, peak ' . Fleet::percent($peak) : 'Memory, peak ' . Fleet::bytes($peak);
+        return match ($this->metric) {
+            'memory' => 'Memory, peak ' . Fleet::bytes((float) $points->max('memory_max')),
+            'disk' => 'Disk, peak ' . Fleet::bytes((float) $points->max('disk')),
+            'network' => 'Network, ' . Fleet::bytes((float) $points->sum('rx')) . ' in, ' . Fleet::bytes((float) $points->sum('tx')) . ' out',
+            default => 'CPU, peak ' . Fleet::percent((float) $points->max('cpu_max')),
+        };
     }
 
     protected function getType(): string
@@ -66,17 +71,27 @@ class UsageChart extends ChartWidget
         $points = $this->points();
         $format = Rollup::seconds($this->pageFilters['range'] ?? null) > 86400 ? 'j M H:i' : 'H:i';
         $timezone = user()?->timezone ?? config('app.timezone');
+        // label => [column, colour]; network's colours are the ones Pelican's own network chart uses.
+        $lines = match ($this->metric) {
+            'memory' => ['Memory' => ['memory', null]],
+            'disk' => ['Disk' => ['disk', null]],
+            'network' => ['In' => ['rx', 'rgba(100, 255, 105, 0.5)'], 'Out' => ['tx', 'rgba(96, 165, 250, 0.5)']],
+            default => ['CPU' => ['cpu', null]],
+        };
+        $columns = array_column($lines, 0);
+        $largest = (float) collect($points)->filter()->flatMap(fn (object $point) => array_map(fn (string $column) => (float) $point->{$column}, $columns))->max();
+        [$per, $unit] = $this->metric === 'cpu' ? [1, '%'] : Fleet::unit($largest, (bool) config('panel.use_binary_prefix'));
 
         return [
-            'datasets' => [[
-                'label' => $this->metric === 'cpu' ? 'CPU %' : 'Memory MiB',
+            'datasets' => array_map(fn (string $label, array $line) => array_filter([
+                'label' => "$label $unit",
                 // null leaves a gap where nothing was sampled (the node was down or the sampler was not running).
-                'data' => array_map(fn (?object $point) => $point === null ? null
-                    : ($this->metric === 'cpu' ? round((float) $point->cpu, 1) : round($point->memory / 1048576)), array_values($points)),
+                'data' => array_map(fn (?object $point) => $point === null ? null : round($point->{$line[0]} / $per, 2), array_values($points)),
                 'fill' => true,
                 'tension' => 0.3,
                 'pointRadius' => 0,
-            ]],
+                'backgroundColor' => $line[1], // Filament uses it for the line too
+            ], fn ($value) => $value !== null), array_keys($lines), $lines),
             'labels' => array_map(fn (int $at) => Carbon::createFromTimestamp($at, $timezone)->format($format), array_keys($points)),
         ];
     }
@@ -84,7 +99,9 @@ class UsageChart extends ChartWidget
     protected function getOptions(): RawJs
     {
         // Filament's chart code sets animation.duration itself, so animation must stay an object.
-        return RawJs::make('{ animation: { duration: 0 }, plugins: { legend: { display: false } }, scales: { y: { min: 0 } } }');
+        $legend = $this->metric === 'network' ? 'true' : 'false';
+
+        return RawJs::make("{ animation: { duration: 0 }, plugins: { legend: { display: $legend } }, scales: { y: { min: 0 } } }");
     }
 
     /** @return array<int, ?object> */

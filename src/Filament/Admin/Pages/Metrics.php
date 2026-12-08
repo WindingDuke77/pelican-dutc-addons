@@ -53,8 +53,7 @@ class Metrics extends Page
         $by = Fleet::hasLocations() ? ['node', 'location', 'egg', 'tag'] : ['node', 'egg', 'tag'];
         $widgets = [
             FleetStats::class,
-            UsageChart::make(['metric' => 'cpu']),
-            UsageChart::make(['metric' => 'memory']),
+            ...array_map(fn (string $metric) => UsageChart::make(['metric' => $metric]), ['cpu', 'memory', 'disk', 'network']),
             ...array_map(fn (string $group) => Breakdown::make(['by' => $group]), $by),
         ];
 

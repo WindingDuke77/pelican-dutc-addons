@@ -10,7 +10,8 @@ Full guide: [DOCS.md](DOCS.md).
 - **Admin, Metrics**: CPU and memory across all servers now, their peaks over the last hour, day, week or month,
   headroom against node limits (over-allocation included), network in and out, and tables by node, location (with
   DUTC Admin), egg and tag. Admins only see the nodes their role allows.
-- **Usage history** on every server: its CPU and memory over the same ranges.
+- **Usage history** on every server: charts of its CPU, memory, disk and network over the same ranges. The admin
+  page has the same four charts for the whole fleet.
 
 A job on Pelican's scheduler asks each node once a minute for all its servers' usage. One node being down does not stop
 the others. Readings are kept per minute for a day, per 5 minutes for a week and per hour for 90 days; change this with

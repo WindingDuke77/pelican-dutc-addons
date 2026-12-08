@@ -21,7 +21,7 @@ final class Fleet
     /**
      * Totals per bucket for one server, or for every server the admin may see; null where nothing was sampled.
      *
-     * @return array<int, ?object{cpu: float, cpu_max: float, memory: int, memory_max: int}> bucket start => totals, oldest first
+     * @return array<int, ?object{cpu: float, cpu_max: float, memory: int, memory_max: int, disk: int, rx: int, tx: int}> bucket start => totals, oldest first
      */
     public static function series(int $range, ?int $serverId = null): array
     {
@@ -35,7 +35,8 @@ final class Fleet
                 fn ($query) => $query->where('server_id', $serverId),
                 fn ($query) => $query->whereIn('server_id', Server::query()->whereIn('node_id', self::nodeIds())->select('id')))
             ->groupBy('bucket')
-            ->selectRaw('bucket, sum(cpu) as cpu, sum(cpu_max) as cpu_max, sum(memory) as memory, sum(memory_max) as memory_max')
+            // One row per server and bucket, so for one server sum(disk) is its own disk use.
+            ->selectRaw('bucket, sum(cpu) as cpu, sum(cpu_max) as cpu_max, sum(memory) as memory, sum(memory_max) as memory_max, sum(disk) as disk, sum(rx) as rx, sum(tx) as tx')
             ->get()
             ->keyBy('bucket');
 
@@ -107,6 +108,23 @@ final class Fleet
     public static function bytes(float $value): string
     {
         return convert_bytes_to_readable((int) $value);
+    }
+
+    /**
+     * The unit convert_bytes_to_readable would give the largest value, so a chart's axis reads like the figures.
+     *
+     * @return array{0: int, 1: string} bytes per unit, unit name
+     */
+    public static function unit(float $largest, bool $binary): array
+    {
+        $base = $binary ? 1024 : 1000;
+        $names = $binary ? ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] : ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
+        $power = 0;
+        while ($power < count($names) - 1 && $largest >= $base ** ($power + 1)) {
+            $power++;
+        }
+
+        return [$base ** $power, $names[$power]];
     }
 
     /** "X free of Y" (or "X over Y") for a limit, as a percentage of a core or in bytes. */
