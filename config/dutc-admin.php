@@ -8,6 +8,8 @@ return [
     'packages' => (bool) env('DUTC_ADMIN_PACKAGES', true),
     'switch_groups' => (bool) env('DUTC_ADMIN_SWITCH_GROUPS', true),
     'redaction' => (bool) env('DUTC_ADMIN_REDACTION', true),
+    // Export to CSV on Admin, Activity.
+    'audit_export' => (bool) env('DUTC_ADMIN_AUDIT_EXPORT', true),
     'locations' => (bool) env('DUTC_ADMIN_LOCATIONS', true),
     'migrator' => (bool) env('DUTC_ADMIN_MIGRATOR', true),
     // "Clone" and "Create Package" on the admin server page.

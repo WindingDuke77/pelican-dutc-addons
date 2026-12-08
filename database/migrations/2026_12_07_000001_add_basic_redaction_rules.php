@@ -9,15 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         // A rule an admin already has under the same name is left as it is.
-        $have = DB::table('dutc_redaction_rules')->pluck('name')->all();
-
-        foreach (RedactionRule::BASIC as $rule) {
-            if (!in_array($rule['name'], $have, true)) {
-                DB::table('dutc_redaction_rules')->insert($rule + ['created_at' => now(), 'updated_at' => now()]);
-            }
-        }
-
-        cache()->forget('dutc-admin.redaction-rules');
+        RedactionRule::addBasic();
     }
 
     public function down(): void

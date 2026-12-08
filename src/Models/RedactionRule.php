@@ -3,6 +3,7 @@
 namespace WindingDuke77\DutcAdmin\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /** Text matching the pattern is replaced before an audit log entry is saved. */
@@ -25,6 +26,24 @@ class RedactionRule extends Model
         ['name' => 'Email addresses', 'pattern' => '[\w.+-]+@[\w-]+(?:\.[\w-]+)+', 'replacement' => '[email]', 'enabled' => false],
         ['name' => 'IP addresses', 'pattern' => '\b\d{1,3}(?:\.\d{1,3}){3}\b', 'replacement' => '[ip]', 'enabled' => false],
     ];
+
+    /** Adds every basic rule whose name is not taken yet; returns how many were added. */
+    public static function addBasic(): int
+    {
+        $have = static::query()->pluck('name')->all();
+        $added = 0;
+
+        foreach (static::BASIC as $rule) {
+            if (!in_array($rule['name'], $have, true)) {
+                DB::table('dutc_redaction_rules')->insert($rule + ['created_at' => now(), 'updated_at' => now()]);
+                $added++;
+            }
+        }
+
+        cache()->forget('dutc-admin.redaction-rules');
+
+        return $added;
+    }
 
     /** Startup variables named like secrets (RCON_PASSWORD, STEAM_TOKEN, API_KEY) never keep their values in the log. */
     public static function hideSecretVariable(?string $event, array $properties): array

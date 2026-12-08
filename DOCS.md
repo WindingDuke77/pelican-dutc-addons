@@ -32,6 +32,7 @@ from the next page load.
 | Packages | `DUTC_ADMIN_PACKAGES` | On | Shows the Packages page. |
 | Egg Switching | `DUTC_ADMIN_SWITCH_GROUPS` | On | Shows the Egg Switching page. |
 | Redaction Rules | `DUTC_ADMIN_REDACTION` | On | Shows the page. Off also stops redacting new audit log entries. |
+| Export to CSV on the Activity page | `DUTC_ADMIN_AUDIT_EXPORT` | On | Shows the Export to CSV button. |
 | Locations | `DUTC_ADMIN_LOCATIONS` | On | Shows the Locations page. |
 | Migrator | `DUTC_ADMIN_MIGRATOR` | On | Shows the Migrator page. |
 | Clone and Create Package on the server page | `DUTC_ADMIN_SERVER_ACTIONS` | On | Shows the two buttons. |
@@ -133,6 +134,10 @@ password typed into the console.
 
 Rules apply to every new audit log entry. Entries already saved are not changed.
 
+- **Test a rule:** type a pattern and some sample text, then press Test to see what would be saved in the log. Turn
+  on Use all enabled rules to run the sample through every enabled rule instead. Nothing is saved.
+- **Restore basic rules:** adds back any basic rule that was deleted. Rules you have, edited or not, are left alone.
+
 Installing or updating to 1.0.5 adds these basic rules. Edit, turn off or delete any of them. A rule you already have
 with the same name is left alone.
 
@@ -150,6 +155,14 @@ with the same name is left alone.
 Startup variables whose name has PASS, TOKEN, SECRET, KEY, AUTH, GSLT or LICENSE in it, such as `RCON_PASSWORD`, never
 keep their old or new value in the log. An empty value stays empty, so you can still see when one was set. This is
 built in and follows the Redaction Rules setting.
+
+## Export the audit log
+
+Go to Admin, Activity, set the filters you want, then press **Export to CSV**. The file has the entries the table
+shows, in the same order: time, event, user, email, IP, subjects and details. The IP is filled in only if your role
+may see IP addresses. Details are already redacted, because redaction runs before an entry is saved.
+
+Up to 50,000 entries are exported. Text that a spreadsheet would run as a formula gets a `'` in front.
 
 ## Locations
 
