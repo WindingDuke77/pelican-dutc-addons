@@ -7,12 +7,16 @@ use App\Models\Role;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Validated;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use WindingDuke77\DutcPanel\Auth\LoginGuard;
 use WindingDuke77\DutcPanel\Http\SsoController;
 use WindingDuke77\DutcPanel\Mail\MailEvents;
 use WindingDuke77\DutcPanel\Models\Email;
@@ -33,6 +37,11 @@ class DutcPanelPluginProvider extends ServiceProvider
     {
         Event::listen(MessageSending::class, [MailEvents::class, 'sending']);
         Event::listen(MessageSent::class, [MailEvents::class, 'sent']);
+
+        // Sign-in protection. Each one checks its own switch when it runs.
+        Event::listen(Failed::class, [LoginGuard::class, 'failed']);
+        Event::listen(Validated::class, [LoginGuard::class, 'validated']);
+        Event::listen(Login::class, [LoginGuard::class, 'login']);
 
         if (config('dutc-panel.sso')) {
             Route::middleware(['api', 'application-api', 'throttle:api.application'])

@@ -31,6 +31,10 @@ from the next page load.
 | E-mail log | `DUTC_PANEL_EMAIL_LOG` | On | Shows Emails and logs each email sent. |
 | Keep entries for (days) | `DUTC_EMAIL_LOG_DAYS` | 30 | How long the log is kept. 1 to 365. |
 | Show as failed when not sent after (minutes) | `DUTC_EMAIL_CONFIRM_MINUTES` | 5 | 1 to 120. |
+| Lock an account after wrong passwords | `DUTC_PANEL_LOGIN_LOCK` | On | See Sign-in protection. |
+| Wrong passwords in 15 minutes before the lock | `DUTC_PANEL_LOGIN_ATTEMPTS` | 5 | 3 to 20. |
+| Lock for (minutes) | `DUTC_PANEL_LOGIN_LOCK_MINUTES` | 15 | 1 to 1440. |
+| E-mail users who sign in from a new browser | `DUTC_PANEL_NEW_SIGNIN_EMAIL` | On | See Sign-in protection. |
 
 The last two show only while E-mail log is on. Single Sign-On being on here only shows the page. Sign-on itself
 stays off until you allow it on that page.
@@ -161,7 +165,17 @@ Send at least one of `user`, `email` or `external_id`. If you send more than one
 The answer holds `url` and `expires_in`. Send the client's browser to `url`. Each sign-on is written to the activity
 log.
 
-## Troubleshooting
+## Sign-in protection
+
+- **Lock:** after the set number of wrong passwords for one account within 15 minutes, that account cannot sign in
+  with its password for the set time. Only someone who types the right password sees "Too many failed sign-ins. Try
+  again in X minutes", so the lock does not tell others that the account exists. Wrong passwords are still in the
+  audit log as Failed sign-in. The lock ends by itself after the set time.
+- **New browser e-mail:** when someone signs in with a browser and system (for example "Chrome on Windows") not seen
+  on that account in the last 90 days, the user gets an e-mail with the browser, IP address and time. The first
+  sign-in on an account sends none. It is a normal panel e-mail, so it shows in the e-mail log, and you can change
+  its wording under Email Templates as New Sign In.
+
 
 | What you see | What to do |
 | --- | --- |
@@ -185,3 +199,6 @@ log.
 - Single sign-on skips the panel's two-factor check, because the billing system has already signed the client in.
 - A sign-in link works once. A `redirect` can only be a path inside the panel, never another site.
 - A sign-in link address accepts 20 requests a minute.
+- Sign-in protection covers the password form only. Single sign-on, OAuth, passkeys and SFTP passwords skip the lock.
+- A new browser is told apart by browser and system only, so another computer with the same browser and system
+  sends no e-mail.

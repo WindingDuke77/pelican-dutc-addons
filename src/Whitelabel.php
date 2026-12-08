@@ -55,7 +55,9 @@ final class Whitelabel
 
         // :root:root, not :root: it must outrank a theme that sets its variables on html.dark (as the Slate theme does),
         // whose stylesheet loads after this.
-        return "<style>:root:root{{$vars}--w-accent:{$palette[300]};--w-accent-2:{$palette[400]};}</style>";
+        // On a light page (DUTC Theme's light mode) the pale shades are hard to read, so darker ones are used there.
+        return "<style>:root:root{{$vars}--w-accent:{$palette[300]};--w-accent-2:{$palette[400]};}"
+            . "html:not(.dark):root{--w-accent:{$palette[600]};--w-accent-2:{$palette[700]};}</style>";
     }
 
     /** The footer line: {year} becomes the current year; empty means Pelican's own "© year name". */

@@ -30,10 +30,14 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
         'email_log' => 'DUTC_PANEL_EMAIL_LOG',
         'email_log_days' => 'DUTC_EMAIL_LOG_DAYS',
         'email_confirm_minutes' => 'DUTC_EMAIL_CONFIRM_MINUTES',
+        'login_lock' => 'DUTC_PANEL_LOGIN_LOCK',
+        'login_attempts' => 'DUTC_PANEL_LOGIN_ATTEMPTS',
+        'login_lock_minutes' => 'DUTC_PANEL_LOGIN_LOCK_MINUTES',
+        'new_signin_email' => 'DUTC_PANEL_NEW_SIGNIN_EMAIL',
     ];
 
     /** Number fields: [least, most]. */
-    private const NUMBERS = ['email_log_days' => [1, 365], 'email_confirm_minutes' => [1, 120]];
+    private const NUMBERS = ['email_log_days' => [1, 365], 'email_confirm_minutes' => [1, 120], 'login_attempts' => [3, 20], 'login_lock_minutes' => [1, 1440]];
 
     public function getId(): string
     {
@@ -86,6 +90,19 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
                         ->numeric()->integer()->minValue(1)->maxValue(365)->required(),
                     TextInput::make('email_confirm_minutes')->label('Show as failed when not sent after (minutes)')
                         ->numeric()->integer()->minValue(1)->maxValue(120)->required(),
+                ]),
+            Section::make('Sign-in protection')
+                ->description('Covers the panel\'s password sign-in. Single sign-on, OAuth and passkeys skip it.')
+                ->columns()
+                ->schema([
+                    Toggle::make('login_lock')->label('Lock an account after wrong passwords')->live(),
+                    Toggle::make('new_signin_email')->label('E-mail users who sign in from a new browser'),
+                    TextInput::make('login_attempts')->label('Wrong passwords in 15 minutes before the lock')
+                        ->visible(fn ($get) => (bool) $get('login_lock'))
+                        ->numeric()->integer()->minValue(3)->maxValue(20)->required(),
+                    TextInput::make('login_lock_minutes')->label('Lock for (minutes)')
+                        ->visible(fn ($get) => (bool) $get('login_lock'))
+                        ->numeric()->integer()->minValue(1)->maxValue(1440)->required(),
                 ]),
         ];
     }
