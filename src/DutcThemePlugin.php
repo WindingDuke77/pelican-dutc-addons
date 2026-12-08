@@ -59,7 +59,8 @@ class DutcThemePlugin implements HasPluginSettings, HasTheme
     public function register(Panel $panel): void
     {
         // The old panel was dark only and the theme only styles dark mode; users on another theme keep their choice.
-        $panel->darkMode(true, isForced: fn () => self::active());
+        // Dark is forced unless light mode is allowed in Settings; then each user's own choice in their profile works.
+        $panel->darkMode(true, isForced: fn () => self::active() && !config('dutc-theme.light_mode'));
 
         if ($panel->getId() !== 'app') {
             return;
@@ -101,6 +102,7 @@ class DutcThemePlugin implements HasPluginSettings, HasTheme
         'players' => 'DUTC_THEME_PLAYERS',
         'offline_graphs' => 'DUTC_THEME_OFFLINE_GRAPHS',
         'notification_links' => 'DUTC_THEME_NOTIFICATION_LINKS',
+        'light_mode' => 'DUTC_THEME_LIGHT_MODE',
     ];
 
     public function getSettingsFormData(): array
@@ -125,6 +127,11 @@ class DutcThemePlugin implements HasPluginSettings, HasTheme
                         ->helperText($uses('DUTC Network', 'WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider')),
                     Toggle::make('players')->label('Players on server cards and in the sidebar')
                         ->helperText($uses('the Player Counter plugin', 'Boy132\PlayerCounter\Providers\PlayerCounterPluginProvider')),
+                ]),
+            Section::make('Look')
+                ->schema([
+                    Toggle::make('light_mode')->label('Let users pick light mode')
+                        ->helperText('Off: always dark. On: the light, dark and system choice in each user profile works, with a light version of the theme. The console terminal stays dark.'),
                 ]),
             Section::make('Console and notifications')
                 ->schema([
