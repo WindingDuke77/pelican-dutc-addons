@@ -101,7 +101,11 @@ final class ModRunner
         $key = ['server_id' => $server->id, 'source' => 'library', 'project_id' => $modId];
         // Also after a failed install, so what it left behind can be uninstalled.
         if ($install && LibraryMod::query()->whereKey($modId)->exists()) {
-            Install::query()->updateOrCreate($key, ['name' => $name, 'folder' => '', 'file_name' => '', 'file_id' => 0]);
+            $row = Install::query()->updateOrCreate($key, ['name' => $name, 'folder' => '', 'file_name' => '', 'file_id' => 0]);
+            // An unchanged row is not saved, so touch it: that clears "Script updated" in the Mod Library. A failed run keeps it.
+            if ($successful) {
+                $row->touch();
+            }
         } elseif (!$install && $successful) {
             Install::query()->where($key)->delete();
         }

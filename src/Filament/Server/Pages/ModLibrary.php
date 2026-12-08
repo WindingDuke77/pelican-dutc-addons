@@ -7,6 +7,7 @@ use App\Enums\TablerIcon;
 use App\Filament\Server\Pages\Console;
 use App\Models\Server;
 use BackedEnum;
+use DateTimeInterface;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -81,7 +82,7 @@ class ModLibrary extends Page
         $mod = static::mods($server)->firstWhere('id', $id);
         $refusal = match (true) {
             !$mod => 'That mod is not offered for this server',
-            !$install && !in_array($id, static::installed($server), true) => 'That mod is not installed on this server',
+            !$install && !static::installs($server)->has($id) => 'That mod is not installed on this server',
             default => null,
         };
         if ($refusal) {
@@ -107,12 +108,21 @@ class ModLibrary extends Page
     protected function getViewData(): array
     {
         $server = Filament::getTenant();
+        $mods = static::mods($server);
+        $installs = static::installs($server);
 
         return [
-            'mods' => static::mods($server),
-            'installed' => static::installed($server),
+            'mods' => $mods,
+            'installed' => $installs->keys()->map(fn ($id) => (int) $id)->all(),
+            'outdated' => $mods->filter(fn (LibraryMod $mod) => static::scriptUpdated($mod->updated_at, $installs[$mod->id] ?? null))->pluck('id')->map(fn ($id) => (int) $id)->all(),
             'mayRun' => static::mayRun($server),
         ];
+    }
+
+    /** An admin changed the mod after it was installed here, so its install script may be newer than what ran. */
+    public static function scriptUpdated(?DateTimeInterface $changed, ?DateTimeInterface $installed): bool
+    {
+        return $changed !== null && $installed !== null && $changed > $installed;
     }
 
     /** The scripts may add, change and delete any of the server's files. */
@@ -127,10 +137,10 @@ class ModLibrary extends Page
         return true;
     }
 
-    /** @return list<int> */
-    private static function installed(Server $server): array
+    /** @return Collection<int, DateTimeInterface|null> mod id => when it was last installed here */
+    private static function installs(Server $server): Collection
     {
-        return Install::query()->where('server_id', $server->id)->where('source', 'library')->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        return Install::query()->where('server_id', $server->id)->where('source', 'library')->pluck('updated_at', 'project_id');
     }
 
     /** @return Collection<int, LibraryMod> */

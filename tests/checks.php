@@ -4,6 +4,8 @@
 // parsers for Steam, FiveM, uMod and CurseForge answers. Runs against a Pelican install's autoloader:
 //   php plugins/dutc-games/tests/checks.php /var/www/pelican
 
+use Carbon\CarbonImmutable;
+use WindingDuke77\DutcGames\Filament\Server\Pages\ModLibrary;
 use WindingDuke77\DutcGames\Filament\Server\Pages\Workshop;
 use WindingDuke77\DutcGames\Games;
 use WindingDuke77\DutcGames\Services\CurseForge;
@@ -163,6 +165,14 @@ foreach (array_keys(ModPresets::options()) as $key) {
     $check("preset $key install asks for the address", ModRunner::usable($preset['install']), $key === 'empty');
 }
 $check('unknown preset', ModPresets::get('nope'), null);
+
+// Mod Library: "Script updated" only when the admin changed the mod after it was installed on this server.
+$installedAt = CarbonImmutable::parse('2026-12-01 10:00:00');
+$check('script changed after install', ModLibrary::scriptUpdated($installedAt->addSecond(), $installedAt), true);
+$check('script changed before install', ModLibrary::scriptUpdated($installedAt->subDay(), $installedAt), false);
+$check('script changed in the same second', ModLibrary::scriptUpdated($installedAt, $installedAt), false);
+$check('not installed', ModLibrary::scriptUpdated($installedAt, null), false);
+$check('no change time', ModLibrary::scriptUpdated(null, $installedAt), false);
 $check('empty script is not usable', ModRunner::usable("  \n"), false);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";

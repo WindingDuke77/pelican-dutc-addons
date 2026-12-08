@@ -68,12 +68,12 @@ Counter-Strike: Global Offensive.
 
 | Page | Egg names that fit | To see the page | For its buttons |
 |---|---|---|---|
-| Mod Library | The mod's "Offered to" list | `file.read` | Install, Reinstall, Uninstall: `file.create`, `file.update` and `file.delete`. |
+| Mod Library | The mod's "Offered to" list | `file.read` | Install, Reinstall, Update, Uninstall: `file.create`, `file.update` and `file.delete`. |
 | Backdoor Scanner | Garrys Mod, Garry's Mod, GMod | `file.read-content` | Scan now: `file.read-content`. |
 | Workshop | Garrys Mod, Garry's Mod, GMod | `file.read-content` | Write workshop.lua: `file.create` and `file.update`. Download to server: `file.create`. |
 | FastDL | Source games | `file.read-content` | Sync now: `file.read-content`. |
 | FiveM Version | FiveM, RedM, FXServer | `file.read` | Install, Install a build by name: `file.create` and `file.delete`. |
-| Plugins | Rust | `file.read` | Install: `file.create`. Update: `file.create` and `file.update`. Remove: `file.delete`. |
+| Plugins | Rust | `file.read` | Install: `file.create`. Update and Update all: `file.create` and `file.update`. Remove: `file.delete`. |
 | Mods | Hytale | `file.read` | The same as Plugins. |
 
 ## Mod Library
@@ -126,7 +126,10 @@ A user needs `file.create`, `file.update` and `file.delete` on the server to see
 3. You get a notification that says if it worked.
 4. Start the server to use the change.
 
-Reinstall runs the install script again. If an install script fails, what it already did stays, the server is not
+Reinstall runs the install script again. When an admin edits a mod after it was installed on a server, that
+server's Mod Library shows "Script updated" on the mod, and Update in place of Reinstall. Update runs the install
+script again in the same way. The badge goes once the script has run without an error. Any edit to the mod counts,
+not only a change to its script. If an install script fails, what it already did stays, the server is not
 locked, and Uninstall is offered. If an uninstall script fails, the mod still counts as installed.
 
 The game itself is not reinstalled.
@@ -200,7 +203,9 @@ older build's folder name (number, dash, 40 letters and digits). Only the `alpin
 ## Plugins (Rust) and Mods (Hytale)
 
 Both pages have an Installed tab and a browse tab, with Install, Update and Remove on each row. Remove deletes the
-file only. Its settings and data files stay.
+file only. Its settings and data files stay. When at least one row has an update, Update all on the Installed tab
+updates them one after another. One that fails does not stop the rest, and one message at the end names those that
+were updated and those that failed.
 
 - Plugins: Browse uMod searches uMod. Plugins are saved in `carbon/plugins` when the server has a `carbon` folder,
   otherwise in `oxide/plugins`. Oxide and Carbon load new and changed plugins by themselves, so no restart is needed.
@@ -246,6 +251,7 @@ download these files.
   Mod Library on those servers and can no longer be uninstalled there. Its files stay on the server.
 - The scanner reads text only, so well hidden code can fool it. By default it skips Lua files over 1024 KB and `.gma`
   packs over 64 MB, and keeps up to 1,000 findings (50 per file).
+- Workshop installs are not tracked, so they get no update check. Download an item again to get its newest version.
 - Workshop: most items need SteamCMD. One request takes up to 1,000 items. Old packed `.gma` files over 64 MB cannot
   be unpacked on the panel.
 - FiveM: Linux builds only. The longer list of builds is read from a web page, so it may shrink to the channel builds.
