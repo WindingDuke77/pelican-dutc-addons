@@ -30,6 +30,7 @@ shown, and Pelican's own file manager works as usual.
 | Upload folder | `DUTC_FILES_UPLOAD_FOLDER` | On | Adds Upload folder to the New menu. |
 | Hidden files switch | `DUTC_FILES_HIDDEN_FILES` | On | Shows the Hidden files button. |
 | SFTP Details | `DUTC_FILES_SFTP_DETAILS` | On | Shows the SFTP Details button. |
+| Search text inside files | `DUTC_FILES_TEXT_SEARCH` | On | Shows the Search text button. |
 
 - With the trash off, files already in the trash can still be restored. The Trash button stays until it is empty.
 - A new number of days applies to files deleted from then on. Files already in the trash keep their date.
@@ -48,13 +49,14 @@ permissions. A subuser needs these:
 | `file.delete` | Move files to the trash, Delete for good and Empty trash. |
 | `file.create` and `file.delete` | Git Pull, because the old copy goes to the trash. |
 | `file.sftp` | SFTP Details. |
+| `file.read` | Search text. |
 
 New File, New Folder and Download from URL are Pelican's own buttons and keep Pelican's own permission checks.
 
 ## The file list toolbar
 
 The add-on changes the file list page only. Its toolbar holds Hidden files, the New menu (New File, New Folder, Upload
-folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash and the search box.
+folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash, Search text and the search box.
 
 - Upload folder: click New, Upload folder, and pick a folder. It goes into the folder you are in, through Pelican's
   own uploader, with its sub-folders.
@@ -95,7 +97,18 @@ To update later, open the cloned folder and click Git, Pull, then confirm. The p
 saved branch. The old folder goes to the trash first, so local changes can be restored from there. Pull uses the
 trash even when the trash setting is off. Pull is greyed out in folders that were not cloned here.
 
-## Quick Access and the folder tree
+## Search text
+
+Pelican's own search finds file names. Search text finds text inside files.
+
+1. Open the folder to search in, then click Search text in the toolbar.
+2. Type the text, for example `max-players`, and press Search. Tick Regular expression to search with a pattern.
+3. Results are grouped by file, with the line number and the line. Click one to open the file in the editor.
+
+The search looks in the folder you are in and the folders below it, up to 8 levels deep. It reads text files only
+(config, properties, JSON, YAML, TOML, scripts and the like) of up to 512 KB each. It skips logs, worlds, caches,
+`.git`, `node_modules` and the trash. Letter case does not matter. Each search is written to the audit log.
+
 
 - Click the star on a row to add it to Quick Access. Click it again to remove it.
 - The Quick Access box lists your stars. A folder opens in the file list, a file opens in the editor. Clear removes
@@ -126,3 +139,5 @@ trash even when the trash setting is off. Pull is greyed out in folders that wer
 - The size on the Trash button counts single files. A folder in the trash shows as "Folder" and is not counted.
 - The Hidden files choice is per browser, not per user.
 - The folder tree goes nine folders deep.
+- Search text reads up to 400 files and shows up to 200 matches, and stops after 45 seconds. Search a smaller folder
+  when it says it stopped. The node reads each file one at a time, so a big folder is slow.
