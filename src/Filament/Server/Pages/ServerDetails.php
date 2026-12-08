@@ -14,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\DB;
 use WindingDuke77\DutcServers\Filament\Server\Widgets\UsageChart;
 use WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider;
 use WindingDuke77\DutcNetwork\Subdomains\ServerAddress;
@@ -34,6 +35,9 @@ class ServerDetails extends Page
 
     protected string $view = 'dutc-servers::server-details';
 
+    /** The owner's crash alerts switch for this server (DUTC Servers' crash alerts). */
+    public bool $crashAlerts = true;
+
     public static function getNavigationLabel(): string
     {
         return 'Server Details';
@@ -49,6 +53,29 @@ class ServerDetails extends Page
         return config('dutc-servers.details_page') && Filament::getTenant() instanceof Server;
     }
 
+    public function mount(): void
+    {
+        $this->crashAlerts = !DB::table('dutc_servers_crash_optout')->where('server_id', $this->server()->id)->exists();
+    }
+
+    /** Alerts go to the owner only, so only the owner switches them, and only while an admin has them on. */
+    private function canSwitchCrashAlerts(): bool
+    {
+        return config('dutc-servers.crash_alerts') && user()?->id === $this->server()->owner_id;
+    }
+
+    public function updatedCrashAlerts(): void
+    {
+        abort_unless($this->canSwitchCrashAlerts(), 403);
+
+        $id = $this->server()->id;
+        $this->crashAlerts
+            ? DB::table('dutc_servers_crash_optout')->where('server_id', $id)->delete()
+            : DB::table('dutc_servers_crash_optout')->insertOrIgnore(['server_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+
+        Notification::make()->title($this->crashAlerts ? 'Crash alerts on' : 'Crash alerts off')->success()->send();
+    }
+
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
@@ -59,6 +86,7 @@ class ServerDetails extends Page
 
         return [
             'server' => $server,
+            'crashSwitch' => $this->canSwitchCrashAlerts(),
             'limits' => [
                 'CPU' => $server->cpu > 0 ? $server->cpu . ' %' : 'Unlimited',
                 'Memory' => $limit((int) $server->memory),

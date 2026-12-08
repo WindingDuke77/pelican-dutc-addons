@@ -7,6 +7,15 @@
             </div>
         </x-filament::section>
 
+        @if ($crashSwitch)
+            <x-filament::section heading="Crash alerts" description="A notification and an email when this server stops without anybody stopping it.">
+                <label class="dutc-details-switch">
+                    <x-filament::input.checkbox wire:model.live="crashAlerts" />
+                    <span>Tell me when this server stops on its own</span>
+                </label>
+            </x-filament::section>
+        @endif
+
         <div class="dutc-details-columns">
             <x-filament::section heading="Server Limits">
                 <dl class="dutc-details-list">

@@ -29,6 +29,7 @@ class DutcServersPlugin implements HasPluginSettings, Plugin
         'list_extras' => ['DUTC_SERVERS_LIST_EXTRAS', 'list_extras'],
         'reduced_logging' => ['DUTC_SERVERS_REDUCED_LOGGING', 'reduced_logging'],
         'backup_explorer' => ['DUTC_SERVERS_BACKUP_EXPLORER', 'backup_explorer'],
+        'crash_alerts' => ['DUTC_SERVERS_CRASH_ALERTS', 'crash_alerts'],
         'splitter' => ['DUTC_SPLITTER_ENABLED', 'splitter.enabled'],
         'domains' => ['DUTC_SERVERS_DOMAINS', 'domains'],
         'players' => ['DUTC_SERVERS_PLAYERS', 'players'],
@@ -77,6 +78,8 @@ class DutcServersPlugin implements HasPluginSettings, Plugin
                         ->helperText('Storage and subuser boxes, the Game column on backups, 2FA and last active on subusers, the audit log by day.'),
                     Toggle::make('reduced_logging')->label('Reduced logging per subuser'),
                     Toggle::make('backup_explorer')->label('Backup Explorer'),
+                    Toggle::make('crash_alerts')->label('Crash alerts')
+                        ->helperText("Tells a server's owner, in the panel and by email, when it stops without anybody stopping it."),
                     Toggle::make('splitter')->label('Server Splitter')
                         ->helperText('Limits and eggs are set in Admin, Server Splitter.'),
                     TextInput::make('explorer_max_entries')->label('Backup Explorer: most files a backup may list')
