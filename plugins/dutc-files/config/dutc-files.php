@@ -14,4 +14,6 @@ return [
     'upload_folder' => (bool) env('DUTC_FILES_UPLOAD_FOLDER', true),
     'hidden_files' => (bool) env('DUTC_FILES_HIDDEN_FILES', true),
     'sftp_details' => (bool) env('DUTC_FILES_SFTP_DETAILS', true),
+    // Search text inside the files of a folder.
+    'text_search' => (bool) env('DUTC_FILES_TEXT_SEARCH', true),
 ];

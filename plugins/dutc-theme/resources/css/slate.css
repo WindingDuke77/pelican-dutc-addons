@@ -1,6 +1,7 @@
 /* DUTC Theme: a dark slate look for Pelican.
    Sizes and colours are in CSS pixels, tuned on 30 Nov 2026.
-   Dark mode only; light mode keeps Pelican's look.
+   Dark by default. With "Let users pick light mode" on in Settings, light mode is Pelican's own light
+   look plus a light version of the theme's own parts (cards, sidebar extras, Quick Access, folder tree).
    shortcut: selectors lean on Pelican rc.4 and Filament 4 markup; recheck the server list,
    the console page and the sidebar after a panel update. */
 
@@ -14,6 +15,8 @@ html.dark {
     --w-line: oklab(0.43 -0.002 -0.018 / 0.2);
     --w-card-line: color(srgb 0.2933 0.3133 0.353 / 0.42);
     --w-active: oklab(0.293 -0.001 -0.012 / 0.3);
+    --w-hover: oklch(0.33 0.012 264);
+    --w-glow: oklab(0.234 -0.002 -0.009 / 0.55);
     --w-dim: oklab(0.164 0 -0.006 / 0.6);
     --w-dim-2: oklab(0.164 0 -0.006 / 0.3);
     --w-text: oklch(0.931 0.005 275);
@@ -32,30 +35,60 @@ html.dark {
     --sidebar-width: 16rem;
 }
 
+/* Light mode, only reachable when Settings allows it. This stylesheet only loads for users on the theme, so
+   every rule applies in both modes and only these colours change. */
+html:not(.dark) {
+    --w-page: oklch(0.985 0.002 264);
+    --w-surface: oklch(0.97 0.003 264);
+    --w-panel: oklch(1 0 0);
+    --w-panel-head: oklch(0.965 0.004 264);
+    --w-term: oklch(0.955 0.004 264);
+    --w-control: oklch(0.94 0.005 264);
+    --w-line: oklab(0.5 -0.002 -0.018 / 0.18);
+    --w-card-line: color(srgb 0.6 0.62 0.66 / 0.45);
+    --w-active: oklab(0.55 -0.001 -0.012 / 0.1);
+    --w-hover: oklch(0.92 0.006 264);
+    --w-glow: oklab(0.93 -0.002 -0.012 / 0.6);
+    --w-dim: oklab(0.98 0 -0.003 / 0.7);
+    --w-dim-2: oklab(0.98 0 -0.003 / 0.4);
+    --w-text: oklch(0.21 0.01 265);
+    --w-text-2: oklch(0.38 0.02 265);
+    --w-text-3: oklch(0.5 0.02 264);
+    --w-text-off: oklch(0.7 0.015 264);
+    --w-accent: oklch(0.55 0.2 263);
+    --w-accent-2: oklch(0.48 0.19 263);
+    --w-green: rgb(48 142 66);
+    --w-green-text: rgb(30 122 50);
+    --w-red: rgb(206 44 49);
+    --w-yellow: rgb(181 120 0);
+    --w-cyan: rgb(0 128 160);
+    --w-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, Menlo, Monaco, monospace;
+}
+
 /* ---------- Page ---------- */
 
-.dark .fi-body {
+.fi-body {
     background-color: var(--w-page);
-    background-image: radial-gradient(120% 75% at 50% 0%, oklab(0.234 -0.002 -0.009 / 0.55) 0%, transparent 62%);
+    background-image: radial-gradient(120% 75% at 50% 0%, var(--w-glow) 0%, transparent 62%);
     background-attachment: fixed;
     color: var(--w-text-2);
 }
 
-.dark .fi-header-heading {
+.fi-header-heading {
     font-size: 16px;
     line-height: 24px;
     font-weight: 500;
     color: var(--w-text);
 }
 
-.dark .fi-header-subheading {
+.fi-header-subheading {
     font-size: 13px;
     color: var(--w-text-3);
 }
 
 /* Pelican's own page footer (a plain <footer>, unlike Filament's fi- footers in modals and sections). */
-.dark .fi-body footer:not([class*="fi-"]),
-.dark .fi-body footer:not([class*="fi-"]) * {
+.fi-body footer:not([class*="fi-"]),
+.fi-body footer:not([class*="fi-"]) * {
     font-size: 13px;
     font-weight: 400;
     color: var(--w-text-3);
@@ -63,7 +96,7 @@ html.dark {
 
 /* Pelican's footer gives way to the old panel's "host - version" line under the content,
    unless the Whitelabel add-on put its own footer line in it; then that line wins instead. */
-.dark .fi-body footer:not([class*="fi-"]):not(:has(.whitelabel-footer)) {
+.fi-body footer:not([class*="fi-"]):not(:has(.whitelabel-footer)) {
     display: none;
 }
 
@@ -107,31 +140,31 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text);
 }
 
-.dark .fi-sidebar:has(.slate-admin-link) .fi-sidebar-database-notifications-btn {
+.fi-sidebar:has(.slate-admin-link) .fi-sidebar-database-notifications-btn {
     transform: translateX(32px);
 }
 
 /* ---------- Sidebar ---------- */
 
-.dark .fi-sidebar {
+.fi-sidebar {
     background: var(--w-surface);
     border-inline-end: 1px solid var(--w-line);
     box-shadow: none;
 }
 
-.dark .fi-sidebar-header,
-.dark .fi-sidebar-header-ctn {
+.fi-sidebar-header,
+.fi-sidebar-header-ctn {
     background: transparent;
     box-shadow: none;
     border: 0;
 }
 
-.dark .fi-sidebar-header {
+.fi-sidebar-header {
     height: 56px;
     padding: 8px 12px 0;
 }
 
-.dark .fi-logo {
+.fi-logo {
     font-size: 18px;
     line-height: 32px;
     font-weight: 800;
@@ -140,22 +173,22 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text);
 }
 
-.dark .fi-sidebar-nav {
+.fi-sidebar-nav {
     padding: 8px;
     row-gap: 0;
 }
 
-.dark .fi-sidebar-nav-groups {
+.fi-sidebar-nav-groups {
     margin-inline: 0;
     row-gap: 2px;
 }
 
-.dark .fi-sidebar-group-items {
+.fi-sidebar-group-items {
     row-gap: 2px;
 }
 
-.dark .fi-sidebar-item-btn,
-.dark .fi-sidebar-group-btn {
+.fi-sidebar-item-btn,
+.fi-sidebar-group-btn {
     min-height: 36px;
     padding: 8px 12px;
     border-radius: 6px;
@@ -163,39 +196,39 @@ body:has(.whitelabel-footer) .slate-footer {
     background: transparent;
 }
 
-.dark .fi-sidebar-item-btn:hover,
-.dark .fi-sidebar-item-btn:focus-visible,
-.dark .fi-sidebar-group-btn:hover {
+.fi-sidebar-item-btn:hover,
+.fi-sidebar-item-btn:focus-visible,
+.fi-sidebar-group-btn:hover {
     background: var(--w-active);
 }
 
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     background: var(--w-active);
 }
 
-.dark .fi-sidebar-item-icon,
-.dark .fi-sidebar-group-btn > .fi-icon {
+.fi-sidebar-item-icon,
+.fi-sidebar-group-btn > .fi-icon {
     width: 16px;
     height: 16px;
     color: var(--w-text-2);
 }
 
-.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
     color: var(--w-accent);
 }
 
-.dark .fi-sidebar-item-label {
+.fi-sidebar-item-label {
     font-size: 14px;
     line-height: 20px;
     font-weight: 500;
     color: var(--w-text-2);
 }
 
-.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label {
+.fi-sidebar-item.fi-active .fi-sidebar-item-label {
     color: var(--w-text);
 }
 
-.dark .fi-sidebar-group-label {
+.fi-sidebar-group-label {
     font-size: 13px;
     line-height: 20px;
     font-weight: 500;
@@ -204,25 +237,25 @@ body:has(.whitelabel-footer) .slate-footer {
     letter-spacing: 0;
 }
 
-.dark .fi-sidebar-group-collapse-btn {
+.fi-sidebar-group-collapse-btn {
     width: 16px;
     height: 16px;
     margin-inline-start: auto;
     color: var(--w-text-2);
 }
 
-.dark .fi-sidebar-group-collapse-btn .fi-icon {
+.fi-sidebar-group-collapse-btn .fi-icon {
     width: 12px;
     height: 12px;
 }
 
 /* Group headings look like menu items with an icon. Filament will not put an icon on a group
    whose items have icons, so the four server-menu icons (Tabler, MIT) are drawn here. */
-.dark .fi-sidebar-group-btn {
+.fi-sidebar-group-btn {
     color: var(--w-text-2);
 }
 
-.dark :is([data-group-label="System"], [data-group-label="Management"], [data-group-label="Advanced"], [data-group-label="Tools"]) > .fi-sidebar-group-btn::before {
+:is([data-group-label="System"], [data-group-label="Management"], [data-group-label="Advanced"], [data-group-label="Tools"]) > .fi-sidebar-group-btn::before {
     content: "";
     width: 16px;
     height: 16px;
@@ -249,23 +282,23 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Children of a group: indented under a thin line. */
-.dark .fi-sidebar-group-btn ~ .fi-sidebar-group-items {
+.fi-sidebar-group-btn ~ .fi-sidebar-group-items {
     margin-inline-start: 16px;
     padding: 4px 0 0 8px;
     border-inline-start: 1px solid var(--w-line);
 }
 
-.dark .fi-sidebar-group-items .fi-sidebar-item-grouped-border {
+.fi-sidebar-group-items .fi-sidebar-item-grouped-border {
     display: none;
 }
 
-.dark .fi-sidebar-item .fi-badge {
+.fi-sidebar-item .fi-badge {
     font-size: 11px;
     padding: 1px 6px;
 }
 
 /* Footer: bell in the middle, then avatar, name, role and a sign-out button. */
-.dark .fi-sidebar-footer {
+.fi-sidebar-footer {
     position: relative;
     margin: 0;
     padding: 8px;
@@ -273,7 +306,7 @@ body:has(.whitelabel-footer) .slate-footer {
     row-gap: 8px;
 }
 
-.dark .fi-sidebar-database-notifications-btn {
+.fi-sidebar-database-notifications-btn {
     justify-content: center;
     width: 40px;
     min-height: 32px;
@@ -283,29 +316,29 @@ body:has(.whitelabel-footer) .slate-footer {
     background: transparent;
 }
 
-.dark .fi-sidebar-database-notifications-btn-label {
+.fi-sidebar-database-notifications-btn-label {
     display: none;
 }
 
-.dark .fi-sidebar-database-notifications-btn .fi-icon {
+.fi-sidebar-database-notifications-btn .fi-icon {
     width: 16px;
     height: 16px;
     color: var(--w-text-2);
 }
 
 /* max-content: inside the 40px bell the badge would shrink to one digit, so 14 showed as 1. */
-.dark .fi-sidebar-database-notifications-btn-badge-ctn {
+.fi-sidebar-database-notifications-btn-badge-ctn {
     position: absolute;
     width: max-content;
     margin: -14px 0 0 22px;
     transform: scale(0.8);
 }
 
-.dark .fi-sidebar-footer .fi-user-menu {
+.fi-sidebar-footer .fi-user-menu {
     width: 100%;
 }
 
-.dark .fi-user-menu-trigger {
+.fi-user-menu-trigger {
     justify-content: flex-start;
     width: 100%;
     padding: 4px 48px 4px 12px;
@@ -314,12 +347,12 @@ body:has(.whitelabel-footer) .slate-footer {
     background: transparent;
 }
 
-.dark .fi-user-menu-trigger .fi-avatar {
+.fi-user-menu-trigger .fi-avatar {
     width: 40px;
     height: 40px;
 }
 
-.dark .fi-user-menu-trigger-text {
+.fi-user-menu-trigger-text {
     align-self: flex-start;
     margin-top: 2px;
     font-size: 13px;
@@ -328,7 +361,7 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-2);
 }
 
-.dark .fi-user-menu-trigger > .fi-icon:last-child {
+.fi-user-menu-trigger > .fi-icon:last-child {
     display: none;
 }
 
@@ -379,27 +412,27 @@ body:has(.whitelabel-footer) .slate-footer {
 
 /* Folded sidebar (icons only): one centred column with no group indent or scrollbar, and the footer
    stacked in the middle. The role line is hidden; Sign out stays in the avatar's menu. */
-.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
     align-items: center;
     scrollbar-width: none;
 }
 
-.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-btn ~ .fi-sidebar-group-items {
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-btn ~ .fi-sidebar-group-items {
     margin-inline-start: 0;
     padding: 0;
     border: 0;
 }
 
-.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-user-menu-trigger {
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-user-menu-trigger {
     justify-content: center;
     padding: 4px;
 }
 
-.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-footer {
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-footer {
     padding-top: 48px;
 }
 
-.dark .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-database-notifications-btn {
+.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open):has(.slate-admin-link) .fi-sidebar-database-notifications-btn {
     transform: none;
 }
 
@@ -414,7 +447,7 @@ body:has(.whitelabel-footer) .slate-footer {
 
 /* ---------- Server sidebar summary ---------- */
 
-.dark .fi-panel-server .fi-tenant-menu {
+.fi-panel-server .fi-tenant-menu {
     display: none;
 }
 
@@ -596,7 +629,7 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 .dutc-star.dutc-star-on {
-    color: rgb(255 197 61);
+    color: var(--w-yellow, rgb(255 197 61));
 }
 
 .dutc-star-icon {
@@ -629,32 +662,32 @@ body:has(.whitelabel-footer) .slate-footer {
 /* ---------- Server list ---------- */
 
 /* Pelican's table chrome goes; the cards sit straight on the page. */
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-ctn {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-ctn {
     background: transparent;
     box-shadow: none;
     border: 0;
 }
 
-.dark .fi-panel-app .fi-ta-content-grid {
+.fi-panel-app .fi-ta-content-grid {
     gap: 16px;
     padding: 0;
 }
 
 /* Three cards a row only where each still fits its four figures (Pelican's two from tablets up below that). */
 @media (min-width: 1536px) {
-    .dark .fi-panel-app .fi-ta-content-grid {
+    .fi-panel-app .fi-ta-content-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
-.dark .fi-panel-app .fi-ta-content-grid > .fi-ta-record {
+.fi-panel-app .fi-ta-content-grid > .fi-ta-record {
     padding: 0;
     background: transparent;
     box-shadow: none;
     border: 0;
 }
 
-.dark .fi-panel-app .fi-ta-content-grid > .fi-ta-record > * {
+.fi-panel-app .fi-ta-content-grid > .fi-ta-record > * {
     padding: 0;
 }
 
@@ -825,18 +858,18 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Header row: title and counts left, search and the My / Others / All switch on the right. */
-.dark .fi-resource-list-records-page .fi-page-header-main-ctn {
+.fi-resource-list-records-page .fi-page-header-main-ctn {
     position: relative;
     row-gap: 12px;
     padding-top: 16px;
 }
 
-.dark .fi-resource-list-records-page .fi-header {
+.fi-resource-list-records-page .fi-header {
     min-height: 53px;
     align-items: center;
 }
 
-.dark .fi-resource-list-records-page .fi-header > div:first-child {
+.fi-resource-list-records-page .fi-header > div:first-child {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -855,22 +888,22 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-green);
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs),
-.dark .fi-panel-app .fi-resource-list-records-page .fi-sc-component:has(> .fi-sc-tabs) {
+.fi-panel-app .fi-resource-list-records-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs),
+.fi-panel-app .fi-resource-list-records-page .fi-sc-component:has(> .fi-sc-tabs) {
     display: contents;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-sc-tabs {
+.fi-panel-app .fi-resource-list-records-page .fi-sc-tabs {
     position: absolute;
     top: 24px;
     right: 0;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page :is(.fi-ta, .fi-ta-ctn, .fi-ta-header-ctn) {
+.fi-panel-app .fi-resource-list-records-page :is(.fi-ta, .fi-ta-ctn, .fi-ta-header-ctn) {
     position: static;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
     position: absolute;
     top: 26px;
     right: 0;
@@ -878,41 +911,41 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Room for the three tabs (only admins and users with shared servers get them). */
-.dark .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-ta-header-toolbar {
+.fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-ta-header-toolbar {
     right: 303px;
 }
 
 /* Filament leaves an empty actions box before the search; with the toolbar's gap it pushed the search 16px in. */
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) {
     display: none;
 }
 
 /* The old panel had search only; Pelican's egg and owner filters are hidden on the card view. */
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar .fi-dropdown:has(.fi-ac-icon-btn-action) {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar .fi-dropdown:has(.fi-ac-icon-btn-action) {
     display: none;
 }
 
-.dark .fi-panel-app .fi-ta-content-grid .fi-ta-record :is(.fi-ta-record-content-ctn, .fi-ta-record-content, .fi-ta-stack, .fi-ta-col, .fi-grid-col, .fi-ta-text) {
+.fi-panel-app .fi-ta-content-grid .fi-ta-record :is(.fi-ta-record-content-ctn, .fi-ta-record-content, .fi-ta-stack, .fi-ta-col, .fi-grid-col, .fi-ta-text) {
     padding: 0;
     margin: 0;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-search-field {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-search-field {
     width: 256px;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-search-field .fi-input-wrp {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-search-field .fi-input-wrp {
     min-height: 32px;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page :is(.fi-pagination-overview, .fi-pagination-records-per-page-select-ctn, .fi-pagination-records-per-page-select) {
+.fi-panel-app .fi-resource-list-records-page :is(.fi-pagination-overview, .fi-pagination-records-per-page-select-ctn, .fi-pagination-records-per-page-select) {
     display: none;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-sc-tabs .fi-tabs {
+.fi-panel-app .fi-resource-list-records-page .fi-sc-tabs .fi-tabs {
     display: flex;
 }
-.dark .fi-panel-app .fi-resource-list-records-page .fi-tabs {
+.fi-panel-app .fi-resource-list-records-page .fi-tabs {
     margin: 0;
     padding: 4px;
     gap: 0;
@@ -921,7 +954,7 @@ body:has(.whitelabel-footer) .slate-footer {
     box-shadow: none;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-tabs-item {
+.fi-panel-app .fi-resource-list-records-page .fi-tabs-item {
     min-height: 28px;
     padding: 4px 12px;
     border-radius: 6px;
@@ -931,168 +964,168 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-3);
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-tabs-item.fi-active {
+.fi-panel-app .fi-resource-list-records-page .fi-tabs-item.fi-active {
     background: var(--w-control);
     color: var(--w-accent-2);
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-tabs-item .fi-badge {
+.fi-panel-app .fi-resource-list-records-page .fi-tabs-item .fi-badge {
     display: none;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-ctn,
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-header-ctn,
+.fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
     padding: 0;
     border: 0;
     background: transparent;
 }
 
-.dark .fi-panel-app .fi-resource-list-records-page .fi-ta-footer,
-.dark .fi-panel-app .fi-resource-list-records-page .fi-pagination {
+.fi-panel-app .fi-resource-list-records-page .fi-ta-footer,
+.fi-panel-app .fi-resource-list-records-page .fi-pagination {
     border: 0;
     background: transparent;
 }
 
 /* ---------- Form controls, sections, tables ---------- */
 
-.dark .fi-input-wrp {
+.fi-input-wrp {
     border-radius: 6px;
     background: var(--w-control);
     box-shadow: none;
     --tw-ring-color: transparent;
 }
 
-.dark .fi-input-wrp:focus-within {
+.fi-input-wrp:focus-within {
     box-shadow: 0 0 0 1px var(--w-accent-2);
 }
 
-.dark .fi-input-wrp input,
-.dark .fi-input-wrp select,
-.dark .fi-input-wrp textarea,
-.dark .fi-input {
+.fi-input-wrp input,
+.fi-input-wrp select,
+.fi-input-wrp textarea,
+.fi-input {
     font-size: 13px;
     color: var(--w-text-2);
 }
 
-.dark .fi-btn {
+.fi-btn {
     border-radius: 6px;
     font-size: 13px;
     font-weight: 400;
 }
 
-.dark .fi-section,
-.dark .fi-ta-ctn,
-.dark .fi-wi-stats-overview-stat,
-.dark .fi-fo-repeater-item {
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-fo-repeater-item {
     border-radius: 6px;
     background: var(--w-panel);
     box-shadow: none;
     border: 0;
 }
 
-.dark .fi-section-header-heading {
+.fi-section-header-heading {
     font-size: 13px;
     font-weight: 500;
     color: var(--w-text);
 }
 
 /* Tables (file manager, backups, databases...): flat rows 48px high, darker heading row, no lines. */
-.dark .fi-ta-ctn {
+.fi-ta-ctn {
     overflow: hidden;
 }
 
-.dark .fi-ta-table thead,
-.dark .fi-ta-table thead tr {
+.fi-ta-table thead,
+.fi-ta-table thead tr {
     background: var(--w-panel-head);
 }
 
-.dark .fi-ta-table :is(thead, tbody, tr, th, td) {
+.fi-ta-table :is(thead, tbody, tr, th, td) {
     border-color: transparent;
 }
 
-.dark .fi-ta-header-cell-label,
-.dark .fi-ta-header-cell-sort-btn {
+.fi-ta-header-cell-label,
+.fi-ta-header-cell-sort-btn {
     font-size: 12px;
     font-weight: 700;
     color: var(--w-text-2);
 }
 
-.dark .fi-ta-row > td {
+.fi-ta-row > td {
     height: 48px;
     padding-block: 0;
 }
 
-.dark .fi-ta-row > td > :is(.fi-ta-col, a, div) {
+.fi-ta-row > td > :is(.fi-ta-col, a, div) {
     padding-block: 0;
 }
 
-.dark .fi-ta-row:hover {
-    background: oklab(0.293 -0.001 -0.012 / 0.3);
+.fi-ta-row:hover {
+    background: var(--w-active);
 }
 
-.dark .fi-ta-text-item,
-.dark .fi-ta-cell {
+.fi-ta-text-item,
+.fi-ta-cell {
     font-size: 13px;
     color: var(--w-text-2);
 }
 
-.dark .fi-ta-cell-name .fi-ta-text-item {
+.fi-ta-cell-name .fi-ta-text-item {
     color: var(--w-text);
 }
 
 /* Folders in amber, as in the old file manager; files keep a grey icon. */
-.dark .fi-panel-server .fi-ta-cell-name a.fi-ta-col:not([href*="/files/edit/"]) .fi-icon {
-    color: rgb(255 197 61);
+.fi-panel-server .fi-ta-cell-name a.fi-ta-col:not([href*="/files/edit/"]) .fi-icon {
+    color: var(--w-yellow, rgb(255 197 61));
 }
 
-.dark .fi-panel-server .fi-ta-cell-name a.fi-ta-col[href*="/files/edit/"] .fi-icon {
+.fi-panel-server .fi-ta-cell-name a.fi-ta-col[href*="/files/edit/"] .fi-icon {
     color: var(--w-text-3);
 }
 
 /* ---------- File manager (DUTC Files) ---------- */
 
 /* Table on the left, Quick Access in a column on the right, both starting at the toolbar row. */
-.dark .fi-resource-files .fi-page-content:has(.dutc-quick-access) {
+.fi-resource-files .fi-page-content:has(.dutc-quick-access) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 306px;
     column-gap: 16px;
     align-items: start;
 }
 
-.dark .fi-resource-files .fi-page-content:has(.dutc-quick-access) > * {
+.fi-resource-files .fi-page-content:has(.dutc-quick-access) > * {
     grid-row: 1;
     grid-column: 1;
     min-width: 0;
 }
 
-.dark .fi-resource-files .fi-page-content > .fi-grid:has(.dutc-quick-access) {
+.fi-resource-files .fi-page-content > .fi-grid:has(.dutc-quick-access) {
     grid-column: 2;
 }
 
 @media (max-width: 1100px) {
-    .dark .fi-resource-files .fi-page-content:has(.dutc-quick-access) {
+    .fi-resource-files .fi-page-content:has(.dutc-quick-access) {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .dark .fi-resource-files .fi-page-content > .fi-grid:has(.dutc-quick-access) {
+    .fi-resource-files .fi-page-content > .fi-grid:has(.dutc-quick-access) {
         grid-column: 1;
         grid-row: 2;
     }
 }
 
 /* Toolbar: buttons right-aligned next to the search, as in the old file manager. */
-.dark .fi-resource-files .fi-ta-header-toolbar {
+.fi-resource-files .fi-ta-header-toolbar {
     padding: 8px 12px;
     gap: 8px;
 }
 
-.dark .fi-resource-files .fi-ta-header-toolbar > .fi-ta-actions {
+.fi-resource-files .fi-ta-header-toolbar > .fi-ta-actions {
     flex: 1;
     justify-content: flex-end;
     gap: 8px;
 }
 
-.dark .fi-resource-files .fi-ta-header-toolbar .fi-btn {
+.fi-resource-files .fi-ta-header-toolbar .fi-btn {
     min-height: 32px;
     padding: 4px 12px;
     gap: 8px;
@@ -1104,12 +1137,12 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-2);
 }
 
-.dark .fi-resource-files .fi-ta-header-toolbar .fi-btn:hover {
-    background: oklch(0.33 0.012 264);
+.fi-resource-files .fi-ta-header-toolbar .fi-btn:hover {
+    background: var(--w-hover);
     color: var(--w-text);
 }
 
-.dark .fi-resource-files .fi-ta-header-toolbar .fi-btn .fi-icon {
+.fi-resource-files .fi-ta-header-toolbar .fi-btn .fi-icon {
     width: 16px;
     height: 16px;
     color: var(--w-text-3);
@@ -1117,7 +1150,7 @@ body:has(.whitelabel-footer) .slate-footer {
 
 /* Filament gives icon buttons a -8px margin and a 28px icon, meant for bare icons; boxed like the other buttons here,
    that made them touch their neighbour and look heavier. */
-.dark .fi-resource-files .fi-ta-header-toolbar .fi-icon-btn {
+.fi-resource-files .fi-ta-header-toolbar .fi-icon-btn {
     width: 32px;
     height: 32px;
     margin: 0;
@@ -1126,36 +1159,36 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text-2);
 }
 
-.dark .fi-resource-files .fi-ta-header-toolbar .fi-icon-btn .fi-icon {
+.fi-resource-files .fi-ta-header-toolbar .fi-icon-btn .fi-icon {
     width: 16px;
     height: 16px;
 }
 
-.dark .fi-resource-files .fi-ta-search-field {
+.fi-resource-files .fi-ta-search-field {
     width: 256px;
 }
 
 /* Phones: the buttons wrap from the left and the search takes the full width under them, in line with the list. */
 @media (max-width: 767px) {
-    .dark .fi-resource-files .fi-ta-header-toolbar {
+    .fi-resource-files .fi-ta-header-toolbar {
         flex-direction: column;
         align-items: stretch;
     }
 
-    .dark .fi-resource-files .fi-ta-header-toolbar > .fi-ta-actions {
+    .fi-resource-files .fi-ta-header-toolbar > .fi-ta-actions {
         justify-content: flex-start;
     }
 
-    .dark .fi-resource-files .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
+    .fi-resource-files .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
         margin-inline-start: 0;
     }
 
-    .dark .fi-resource-files .fi-ta-search-field {
+    .fi-resource-files .fi-ta-search-field {
         width: 100%;
     }
 }
 
-.dark .fi-resource-files .fi-ta-cell:has(> .fi-ta-col .fi-ta-icon) {
+.fi-resource-files .fi-ta-cell:has(> .fi-ta-col .fi-ta-icon) {
     width: 24px;
     padding-inline: 4px;
 }
@@ -1244,7 +1277,7 @@ body:has(.whitelabel-footer) .slate-footer {
 .dutc-qa-head-icon {
     width: 16px;
     height: 16px;
-    color: rgb(255 197 61);
+    color: var(--w-yellow, rgb(255 197 61));
 }
 
 .dutc-qa-clear {
@@ -1265,7 +1298,7 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 .dutc-qa-item:hover {
-    background: oklab(0.293 -0.001 -0.012 / 0.3);
+    background: var(--w-active);
 }
 
 .dutc-qa-link {
@@ -1293,7 +1326,7 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 .dutc-qa-icon.dutc-qa-folder {
-    color: rgb(255 197 61);
+    color: var(--w-yellow, rgb(255 197 61));
 }
 
 .dutc-qa-unstar {
@@ -1301,7 +1334,7 @@ body:has(.whitelabel-footer) .slate-footer {
     place-items: center;
     width: 24px;
     height: 24px;
-    color: rgb(255 197 61);
+    color: var(--w-yellow, rgb(255 197 61));
 }
 
 .dutc-qa-unstar .fi-icon {
@@ -1316,15 +1349,15 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Row actions are quiet until pointed at. */
-.dark .fi-ta-actions .fi-icon-btn {
+.fi-ta-actions .fi-icon-btn {
     color: var(--w-text-3);
 }
 
-.dark .fi-ta-actions .fi-icon-btn:hover {
+.fi-ta-actions .fi-icon-btn:hover {
     color: var(--w-text);
 }
 
-.dark .fi-ta-actions .fi-icon-btn.fi-color-danger:hover {
+.fi-ta-actions .fi-icon-btn.fi-color-danger:hover {
     color: var(--w-red);
 }
 
@@ -1332,29 +1365,29 @@ body:has(.whitelabel-footer) .slate-footer {
 
 /* Flatten the page so the console, the power buttons and the graphs share one grid,
    in the old panel's order: console, buttons under it, then two graphs per row. */
-.dark .fi-console-page .fi-page-header-main-ctn {
+.fi-console-page .fi-page-header-main-ctn {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px 16px;
     padding-top: 64px;
 }
 
-.dark .fi-console-page .fi-header,
-.dark .fi-console-page .fi-page-main,
-.dark .fi-console-page .fi-page-content,
-.dark .fi-console-page .fi-page-content > .fi-wi {
+.fi-console-page .fi-header,
+.fi-console-page .fi-page-main,
+.fi-console-page .fi-page-content,
+.fi-console-page .fi-page-content > .fi-wi {
     display: contents;
 }
 
 /* The stats widget is hidden, and so is its loading placeholder (always first, before the console): else an empty box
    sits above the console and pushes it down until the node answers. The graphs' placeholders stay, or they never load. */
-.dark .fi-console-page .fi-header > div:first-child,
-.dark .fi-console-page .fi-wi-stats-overview,
-.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section:first-child {
+.fi-console-page .fi-header > div:first-child,
+.fi-console-page .fi-wi-stats-overview,
+.fi-console-page .fi-page-content > .fi-grid > .fi-loading-section:first-child {
     display: none;
 }
 
-.dark .fi-console-page .fi-wi-widget:has(#terminal) {
+.fi-console-page .fi-wi-widget:has(#terminal) {
     grid-column: 1 / -1;
     order: 1;
     position: relative;
@@ -1364,7 +1397,7 @@ body:has(.whitelabel-footer) .slate-footer {
     background: var(--w-panel);
 }
 
-.dark .fi-console-page .fi-wi-widget:has(#terminal)::before {
+.fi-console-page .fi-wi-widget:has(#terminal)::before {
     content: "Console";
     position: absolute;
     inset: 0 0 auto;
@@ -1377,7 +1410,7 @@ body:has(.whitelabel-footer) .slate-footer {
     color: var(--w-text);
 }
 
-.dark .fi-console-page .console-wrapper {
+.fi-console-page .console-wrapper {
     position: static;
     padding: 0 0 0 16px;
     border: 0;
@@ -1394,7 +1427,7 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Copy and download, centred in the 48px title bar like uptime, history and pop-out beside them. */
-.dark .fi-console-page .console-tools {
+.fi-console-page .console-tools {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -1409,19 +1442,19 @@ body:has(.whitelabel-footer) .slate-footer {
 /* Below 1024px the menu bar already sits above the page, so the console starts near the top instead of 64px down
    (the title bar buttons follow, after .slate-console-bar below), and on phones each graph gets the full width. */
 @media (max-width: 1023px) {
-    .dark .fi-console-page .fi-page-header-main-ctn {
+    .fi-console-page .fi-page-header-main-ctn {
         padding-top: 16px;
     }
 }
 
 @media (max-width: 767px) {
-    .dark .fi-console-page .fi-page-header-main-ctn {
+    .fi-console-page .fi-page-header-main-ctn {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
 /* Uptime, history and pop-out sit in the console title bar, left of copy and download. */
-.dark .fi-console-page {
+.fi-console-page {
     position: relative;
 }
 
@@ -1514,7 +1547,7 @@ body:has(.whitelabel-footer) .slate-footer {
 }
 
 /* Drag the console's bottom edge to make it taller or shorter; the height is remembered. */
-.dark .fi-console-page #terminal {
+.fi-console-page #terminal {
     min-height: 200px;
     resize: vertical;
 }
@@ -1541,28 +1574,28 @@ html.slate-popout {
     margin-inline-start: 0;
 }
 
-.dark.slate-popout .fi-console-page .fi-page-header-main-ctn {
+html.slate-popout .fi-console-page .fi-page-header-main-ctn {
     padding-top: 0;
 }
 
-.dark .fi-console-page .console-tools .fi-icon-btn {
+.fi-console-page .console-tools .fi-icon-btn {
     width: 32px;
     height: 32px;
     color: var(--w-text-3);
 }
 
-.dark .fi-console-page .fi-wi-widget:has(#terminal) > div:last-child {
+.fi-console-page .fi-wi-widget:has(#terminal) > div:last-child {
     min-height: 39px;
     padding: 0 16px;
     border-top: 1px solid var(--w-line);
     background: var(--w-panel);
 }
 
-.dark .fi-console-page .fi-wi-widget:has(#terminal) > div:last-child > .fi-icon {
+.fi-console-page .fi-wi-widget:has(#terminal) > div:last-child > .fi-icon {
     color: var(--w-accent);
 }
 
-.dark .fi-console-page #send-command {
+.fi-console-page #send-command {
     height: 32px;
     padding: 6px 12px 6px 8px;
     background: transparent;
@@ -1571,21 +1604,21 @@ html.slate-popout {
     color: var(--w-text);
 }
 
-.dark .fi-console-page .fi-header-actions-ctn {
+.fi-console-page .fi-header-actions-ctn {
     grid-column: 1 / -1;
     order: 2;
     justify-self: center;
 }
 
 /* Pelican's Start / Restart / Stop group and the always-visible Kill button read as one bar. */
-.dark .fi-console-page .fi-header-actions-ctn > .fi-ac {
+.fi-console-page .fi-header-actions-ctn > .fi-ac {
     overflow: hidden;
     gap: 0;
     border-radius: 6px;
     background: var(--w-control);
 }
 
-.dark .fi-console-page .fi-header-actions-ctn .fi-btn-group {
+.fi-console-page .fi-header-actions-ctn .fi-btn-group {
     overflow: hidden;
     gap: 0;
     border-radius: 0;
@@ -1593,7 +1626,7 @@ html.slate-popout {
     box-shadow: none;
 }
 
-.dark .fi-console-page .fi-header-actions-ctn .fi-btn {
+.fi-console-page .fi-header-actions-ctn .fi-btn {
     min-height: 32px;
     padding: 4px 12px;
     gap: 8px;
@@ -1605,63 +1638,63 @@ html.slate-popout {
     font-weight: 400;
 }
 
-.dark .fi-console-page .fi-header-actions-ctn .fi-btn .fi-icon {
+.fi-console-page .fi-header-actions-ctn .fi-btn .fi-icon {
     width: 13px;
     height: 13px;
     color: inherit;
 }
 
-.dark .fi-console-page .fi-header-actions-ctn .fi-btn:hover:not(.fi-disabled) {
-    background: oklab(0.4 -0.002 -0.02 / 0.5);
+.fi-console-page .fi-header-actions-ctn .fi-btn:hover:not(.fi-disabled) {
+    background: var(--w-hover);
 }
 
-.dark .fi-console-page .fi-btn[wire\:click^="mountAction('start'"] { color: var(--w-green-text); }
-.dark .fi-console-page .fi-btn[wire\:click^="mountAction('restart'"] { color: var(--w-cyan); }
-.dark .fi-console-page .fi-btn[wire\:click^="mountAction('stop'"] { color: var(--w-yellow); }
-.dark .fi-console-page .fi-btn[wire\:click^="mountAction('kill'"],
-.dark .fi-console-page .fi-btn[wire\:click^="mountAction('dutc_kill'"] { color: var(--w-red); }
+.fi-console-page .fi-btn[wire\:click^="mountAction('start'"] { color: var(--w-green-text); }
+.fi-console-page .fi-btn[wire\:click^="mountAction('restart'"] { color: var(--w-cyan); }
+.fi-console-page .fi-btn[wire\:click^="mountAction('stop'"] { color: var(--w-yellow); }
+.fi-console-page .fi-btn[wire\:click^="mountAction('kill'"],
+.fi-console-page .fi-btn[wire\:click^="mountAction('dutc_kill'"] { color: var(--w-red); }
 
-.dark .fi-console-page .fi-header-actions-ctn .fi-btn.fi-disabled {
+.fi-console-page .fi-header-actions-ctn .fi-btn.fi-disabled {
     opacity: 1;
     color: var(--w-text-off);
 }
 
 /* Loading boxes too, at a graph's height: else they sat above the console on a refresh and jumped below once loaded. */
-.dark .fi-console-page .fi-wi-widget:not(:has(#terminal)):not(.fi-wi-stats-overview),
-.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
+.fi-console-page .fi-wi-widget:not(:has(#terminal)):not(.fi-wi-stats-overview),
+.fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
     order: 3;
 }
 
-.dark .fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
+.fi-console-page .fi-page-content > .fi-grid > .fi-loading-section {
     min-height: 305px;
 }
 
-.dark .fi-wi-chart {
+.fi-wi-chart {
     border-radius: 6px;
     background: var(--w-panel);
     box-shadow: none;
 }
 
-.dark .fi-wi-chart .fi-section-header-heading,
-.dark .fi-wi-chart-heading {
+.fi-wi-chart .fi-section-header-heading,
+.fi-wi-chart-heading {
     font-size: 13px;
     font-weight: 500;
     color: var(--w-text);
 }
 
 /* Keyboard focus: a clear ring on the theme's own links and buttons, and on the sidebar and group headings. */
-.dark .slate-server-name:focus-visible,
-.dark .slate-server-actions a:focus-visible,
-.dark .slate-logout:focus-visible,
-.dark .slate-admin-link:focus-visible,
-.dark .dutc-star:focus-visible,
-.dark .dutc-qa-unstar:focus-visible,
-.dark .dutc-qa-clear:focus-visible,
-.dark .dutc-qa-link:focus-visible,
-.dark .dutc-tree-toggle:focus-visible,
-.dark .dutc-tree-link:focus-visible,
-.dark .fi-sidebar-item-btn:focus-visible,
-.dark .fi-sidebar-group-btn:focus-visible {
+.slate-server-name:focus-visible,
+.slate-server-actions a:focus-visible,
+.slate-logout:focus-visible,
+.slate-admin-link:focus-visible,
+.dutc-star:focus-visible,
+.dutc-qa-unstar:focus-visible,
+.dutc-qa-clear:focus-visible,
+.dutc-qa-link:focus-visible,
+.dutc-tree-toggle:focus-visible,
+.dutc-tree-link:focus-visible,
+.fi-sidebar-item-btn:focus-visible,
+.fi-sidebar-group-btn:focus-visible {
     outline: 2px solid var(--w-accent);
     outline-offset: 2px;
     border-radius: 6px;
@@ -1670,37 +1703,37 @@ html.slate-popout {
 /* Below 1280px the server list header stacks (title and counts, search, then the My / Others / All tabs) instead of
    sitting on one line, where the search would cover the counts. */
 @media (max-width: 1279px) {
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-sc-tabs,
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar,
-    .dark .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-ta-header-toolbar {
+    .fi-panel-app .fi-resource-list-records-page .fi-sc-tabs,
+    .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar,
+    .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-ta-header-toolbar {
         position: static;
         right: auto;
     }
 
     /* The same gap below the search as between the cards. */
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
+    .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar {
         width: 100%;
         padding: 0;
         margin-bottom: 16px;
     }
 
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
+    .fi-panel-app .fi-resource-list-records-page .fi-ta-header-toolbar > div:has(> .fi-ta-search-field) {
         flex: 1 1 auto;
         margin-inline-start: 0;
     }
 
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-ta-search-field {
+    .fi-panel-app .fi-resource-list-records-page .fi-ta-search-field {
         width: 100%;
     }
 }
 
 /* Header buttons other plugins add (User Creatable Servers' Create server) go left of the search and tabs, not under them. */
 @media (min-width: 1280px) {
-    .dark .fi-panel-app .fi-resource-list-records-page .fi-header-actions-ctn {
+    .fi-panel-app .fi-resource-list-records-page .fi-header-actions-ctn {
         margin-inline-end: 268px;
     }
 
-    .dark .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-header-actions-ctn {
+    .fi-panel-app .fi-resource-list-records-page:has(.fi-sc-tabs) .fi-header-actions-ctn {
         margin-inline-end: 571px;
     }
 }
@@ -1708,12 +1741,12 @@ html.slate-popout {
 /* Phones: page titles line up on the left with everything under them (Filament centres them), the counts wrap under
    the title, and the card figures take two rows so none are cut off. */
 @media (max-width: 767px) {
-    .dark .fi-header,
-    .dark .fi-resource-list-records-page .fi-header {
+    .fi-header,
+    .fi-resource-list-records-page .fi-header {
         align-items: flex-start;
     }
 
-    .dark .fi-resource-list-records-page .fi-header > div:first-child {
+    .fi-resource-list-records-page .fi-header > div:first-child {
         flex-wrap: wrap;
         row-gap: 4px;
     }

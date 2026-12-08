@@ -14,8 +14,8 @@ Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own and with any theme.
 
 Go to Admin, Plugins, Import, pick `dutc-servers.zip`, then press Install. To update, import the newer zip.
 
-Uninstalling drops the add-on's tables: favourites, the record of split servers, the Game names of backups and the
-Reduced logging choices. Servers that were split stay as ordinary servers, but deleting one no longer gives its share
+Uninstalling drops the add-on's tables: favourites, the record of split servers, the Game names of backups, the
+Reduced logging choices and the servers with crash alerts turned off. Servers that were split stay as ordinary servers, but deleting one no longer gives its share
 back. Delete them first if you want the memory, disk and CPU returned.
 
 ## Settings
@@ -32,6 +32,7 @@ Saving shows "Settings saved".
 | Backup and subuser extras | `DUTC_SERVERS_LIST_EXTRAS` | On | The boxes, the Game, 2FA and Last active columns, the audit log by day. |
 | Reduced logging per subuser | `DUTC_SERVERS_REDUCED_LOGGING` | On | Shows the Reduced logging switch on the subuser list. |
 | Backup Explorer | `DUTC_SERVERS_BACKUP_EXPLORER` | On | Lets users browse and restore from backups. |
+| Crash alerts | `DUTC_SERVERS_CRASH_ALERTS` | On | Tells a server's owner when it stops on its own. See Crash alerts. |
 | Server Splitter | `DUTC_SPLITTER_ENABLED` | Off | Turns splitting on. Same switch as "Allow splitting" below. |
 | Backup Explorer: most files a backup may list | `DUTC_EXPLORER_MAX_ENTRIES` | 100000 | From 1000 to 1000000. Bigger backups are not listed. |
 | Primary domain as the address on Server Details | `DUTC_SERVERS_DOMAINS` | On | Needs DUTC Network enabled. |
@@ -67,6 +68,7 @@ Pelican's own subuser permissions that the pages and buttons check:
 | Page or button | Subuser permission needed |
 |---|---|
 | Server Details page | None beyond access to the server |
+| Crash alerts switch on Server Details | Only the server's owner sees it |
 | "Update Server Name" | `settings.rename` |
 | Version line on Server Details | `startup.read` |
 | Change version | `startup.update` and `settings.reinstall` |
@@ -88,6 +90,27 @@ Open a server and pick Server Details in the menu. Anyone with access to the ser
 - CPU Usage and Memory Usage graphs, with a 1m or 5m view. They take one sample every 5 seconds.
 - With DUTC Network, Address is the primary domain and a "Primary domain" button picks which one. Without it,
   Address is the IP and port.
+
+## Crash alerts
+
+When a server stops without anybody stopping it, its owner gets a panel notification (the bell) and an email, each
+with a link to the console. The panel checks every node once a minute, so it needs Pelican's scheduler running, and
+the email needs Pelican's queue worker and mail settings, as Pelican's own emails do.
+
+A stop counts as "on its own" when all of these are true:
+
+- the server was running at the last check and is now stopped;
+- nobody pressed Start, Stop, Restart or Kill, no schedule did, and nobody typed a console command, in the 3 minutes
+  before the stop was seen (a `stop` typed in the console is not a crash);
+- the server is not suspended, installing, restoring a backup or moving, and its node is not under maintenance;
+- its node answered both checks.
+
+The alert comes about two minutes after the stop, because the node reports console use up to a minute late. A server
+gets at most one alert every 30 minutes.
+
+The owner can turn alerts off for one server: open Server Details and untick "Tell me when this server stops on its
+own" under Crash alerts. Subusers do not get alerts and do not see the switch. An admin turns alerts off for every
+server with the Crash alerts setting.
 
 ## Change version
 
@@ -198,3 +221,6 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
   the server already uses more disk than it would keep.
 - Backup Explorer leaves links and device files out of the listing, and a read or restore may take up to an hour.
 - Restored files get new permissions and dates.
+- Crash alerts miss a crash that Wings restarts before the next check, within the minute. Wings restarts a crashed
+  server by itself unless its crash detection is off or it crashed again within a minute.
+- A crash within 3 minutes of a console command or a power button press is taken as a stop by hand, so no alert.

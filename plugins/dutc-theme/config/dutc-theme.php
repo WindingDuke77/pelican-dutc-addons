@@ -13,4 +13,6 @@ return [
     'offline_graphs' => (bool) env('DUTC_THEME_OFFLINE_GRAPHS', true),
     // Web addresses in notifications become links that open in a new tab.
     'notification_links' => (bool) env('DUTC_THEME_NOTIFICATION_LINKS', true),
+    // Off: the theme is always dark. On: Pelican's own light, dark and system choice works, with a light version of the theme.
+    'light_mode' => (bool) env('DUTC_THEME_LIGHT_MODE', false),
 ];

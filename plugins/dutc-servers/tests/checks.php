@@ -1,11 +1,12 @@
 <?php
 
-// Checks for DUTC Servers' own rules: split maths, tar reading and the paths a restore may write to.
+// Checks for DUTC Servers' own rules: split maths, tar reading, the paths a restore may write to and crash alerts.
 // Runs against a Pelican install's autoloader with this plugin's code, as deploy.sh runs tests/run.php:
 //   php plugins/dutc-servers/tests/checks.php /var/www/pelican
 
 use WindingDuke77\DutcServers\Backups\BackupFiles;
 use WindingDuke77\DutcServers\Backups\TarReader;
+use WindingDuke77\DutcServers\CrashWatch;
 use WindingDuke77\DutcServers\Splitter;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
@@ -141,6 +142,25 @@ $check('index file', $tree['world']['level.dat'], [false, 11, 1700000000]);
 $check('index implicit folders', isset($tree['very/deep']['name.txt']), true);
 $check('index leaves out links', isset($tree['world']['link']), false);
 $throws('index stops at the most entries', fn () => BackupFiles::index($reader(gzencode($tar))->entries(), 3));
+
+// Crash alerts: running to stopped, held until Wings' late activity is in, never while busy or when the node is silent.
+$judge = fn (?array $last, ?string $state, bool $busy = false, int $now = 1000) => CrashWatch::judge($last, $state, $busy, $now);
+$kept = fn (?string $state, ?int $stopped = null) => ['state' => $state, 'stopped' => $stopped];
+$check('crash: first look', $judge(null, 'running'), [$kept('running'), null]);
+$check('crash: still running', $judge($kept('running'), 'running'), [$kept('running'), null]);
+$check('crash: running to offline is held', $judge($kept('running'), 'offline'), [$kept('offline', 1000), null]);
+$check('crash: running to exited is held', $judge($kept('running'), 'exited'), [$kept('exited', 1000), null]);
+$check('crash: not ready a minute later', $judge($kept('offline', 1000), 'offline', false, 1060), [$kept('offline', 1000), null]);
+$check('crash: ready once settled', $judge($kept('offline', 1000), 'offline', false, 1000 + CrashWatch::SETTLE), [$kept('offline'), 1000]);
+$check('crash: restarted since still counts', $judge($kept('running', 1000), 'running', false, 1120), [$kept('running'), 1000]);
+$check('crash: node silent after the stop still counts', $judge($kept('offline', 1000), null, false, 1120), [$kept(null), 1000]);
+$check('crash: stopping is not stopped', $judge($kept('running'), 'stopping'), [$kept('stopping'), null]);
+$check('crash: starting to offline is not a crash', $judge($kept('starting'), 'offline'), [$kept('offline'), null]);
+$check('crash: offline stays quiet', $judge($kept('offline'), 'offline'), [$kept('offline'), null]);
+$check('crash: node silent', $judge($kept('running'), null), [$kept(null), null]);
+$check('crash: back from a silent node', $judge($kept(null), 'offline'), [$kept('offline'), null]);
+$check('crash: busy', $judge($kept('running'), 'offline', true), [$kept('offline'), null]);
+$check('crash: busy drops a held stop', $judge($kept('offline', 1000), 'offline', true, 1120), [$kept('offline'), null]);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

@@ -7,8 +7,10 @@ use App\Filament\Server\Resources\Backups\BackupResource;
 use App\Models\Server;
 use App\Models\Subuser;
 use Filament\Tables\Table;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
+use WindingDuke77\DutcServers\CrashWatch;
 use WindingDuke77\DutcServers\Filament\Server\Pages\BackupExplorer;
 use WindingDuke77\DutcServers\Splitter;
 
@@ -34,5 +36,15 @@ class DutcServersPluginProvider extends ServiceProvider
                 'activity.server.backup.explore-restore' => 'Restored <b>:path</b> from the <b>:name</b> backup into <b>:to</b>',
             ], 'en');
         });
+
+        if (config('dutc-servers.crash_alerts')) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+                $schedule->call(fn () => app(CrashWatch::class)->run())
+                    ->everyMinute()
+                    ->name('dutc-servers-crash-watch')
+                    // The lock lapses after 5 minutes, so a killed run cannot stop the watch for long.
+                    ->withoutOverlapping(5);
+            });
+        }
     }
 }

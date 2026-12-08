@@ -13,7 +13,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use WindingDuke77\DutcMetrics\Filament\Widgets\UsageChart;
 
-/** The server's CPU and memory over the last hour to 30 days, for anyone who may see its console and live stats. */
+/** The server's CPU, memory, disk and network over the last hour to 30 days, for anyone who may see its console and live stats. */
 class UsageHistory extends Page
 {
     use HasFiltersForm;
@@ -40,7 +40,7 @@ class UsageHistory extends Page
 
     public function content(Schema $schema): Schema
     {
-        $widgets = [UsageChart::make(['metric' => 'cpu']), UsageChart::make(['metric' => 'memory'])];
+        $widgets = array_map(fn (string $metric) => UsageChart::make(['metric' => $metric]), ['cpu', 'memory', 'disk', 'network']);
 
         return $schema->components([
             EmbeddedSchema::make('filtersForm'),

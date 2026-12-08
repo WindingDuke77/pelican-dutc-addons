@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use WindingDuke77\DutcFiles\Filament\Server\Pages\SearchText;
 use WindingDuke77\DutcFiles\Filament\Server\Pages\TrashPage;
 
 class DutcFilesPlugin implements HasPluginSettings, Plugin
@@ -28,6 +29,7 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
         'upload_folder' => 'DUTC_FILES_UPLOAD_FOLDER',
         'hidden_files' => 'DUTC_FILES_HIDDEN_FILES',
         'sftp_details' => 'DUTC_FILES_SFTP_DETAILS',
+        'text_search' => 'DUTC_FILES_TEXT_SEARCH',
     ];
 
     public function getId(): string
@@ -38,7 +40,7 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
     public function register(Panel $panel): void
     {
         if ($panel->getId() === 'server') {
-            $panel->pages([TrashPage::class]);
+            $panel->pages([TrashPage::class, SearchText::class]);
         }
     }
 
@@ -70,6 +72,7 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
                     Toggle::make('upload_folder')->label('Upload folder'),
                     Toggle::make('hidden_files')->label('Hidden files switch'),
                     Toggle::make('sftp_details')->label('SFTP Details'),
+                    Toggle::make('text_search')->label('Search text inside files'),
                 ]),
         ];
     }

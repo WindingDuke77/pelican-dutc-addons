@@ -10,6 +10,8 @@ return [
     'list_extras' => (bool) env('DUTC_SERVERS_LIST_EXTRAS', true),
     'reduced_logging' => (bool) env('DUTC_SERVERS_REDUCED_LOGGING', true),
     'backup_explorer' => (bool) env('DUTC_SERVERS_BACKUP_EXPLORER', true),
+    // Tell a server's owner, in the panel and by email, when it stops without anybody stopping it.
+    'crash_alerts' => (bool) env('DUTC_SERVERS_CRASH_ALERTS', true),
     // Extras that use another add-on or plugin, only while that one is enabled too.
     'domains' => (bool) env('DUTC_SERVERS_DOMAINS', true),          // DUTC Network
     'players' => (bool) env('DUTC_SERVERS_PLAYERS', true),          // Player Counter

@@ -272,6 +272,14 @@ class DutcListFiles extends ListFiles
             config('dutc-files.git') ? $this->gitActions($server) : null,
             // With the trash off, the button stays while it still holds files, so they can be restored.
             config('dutc-files.trash') || app(Trash::class)->summary($server)[0] > 0 ? $this->trashAction($server) : null,
+            config('dutc-files.text_search') ? Action::make('dutc_search_text')
+                ->label('Search text')
+                ->icon(TablerIcon::FileSearch)
+                ->button()
+                ->color('gray')
+                ->tooltip('Find text inside the files in this folder and the folders below it')
+                ->authorize(fn () => (bool) user()?->can(SubuserPermission::FileRead, $server))
+                ->url(SearchText::getUrl(['path' => $this->path], tenant: $server)) : null,
             $actions->get('search'),
         ])));
     }

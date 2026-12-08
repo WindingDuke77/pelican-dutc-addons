@@ -37,6 +37,7 @@ the add-on or plugin they use is enabled. The form says so under each switch.
 | Players on server cards and in the sidebar | `DUTC_THEME_PLAYERS` | On | Shows player counts. Uses the Player Counter plugin. |
 | Keep the console graphs while a server is off | `DUTC_THEME_OFFLINE_GRAPHS` | On | The graphs stay, empty, so the page does not jump. |
 | Web addresses in notifications open in a new tab | `DUTC_THEME_NOTIFICATION_LINKS` | On | Turns http and https addresses into links. |
+| Let users pick light mode | `DUTC_THEME_LIGHT_MODE` | Off | See Light mode below. |
 
 ## Permissions
 
@@ -50,8 +51,15 @@ The theme adds no permissions of its own. It checks two things that Pelican alre
 ## Who sees the theme
 
 A user sees the theme when it is the panel default, or when they have picked it themselves. Only those users get the
-cards, the grouped server menu, the empty console graphs and dark mode. The theme only styles dark mode, so dark mode
-is forced for them. Everyone else keeps Pelican's own look.
+cards, the grouped server menu, the empty console graphs and dark mode. Dark mode is forced for them unless light
+mode is allowed in Settings. Everyone else keeps Pelican's own look.
+
+### Light mode
+
+Turn on **Let users pick light mode** in Settings. Users on the theme can then choose light, dark or system in their
+profile, as with Pelican's own look. Light mode is the same theme, with the same layout, in light colours. The
+console's terminal stays dark in both modes.
+With DUTC Panel's brand colour set, light mode uses darker shades of it so text stays readable.
 
 One part is for all users while the add-on is enabled: the menu on the server list page. It holds "My Servers",
 "Account Settings", "API Keys", "SSH Keys" and, for users with admin access, "Administrate". A user who prefers the
@@ -132,7 +140,7 @@ If a page breaks after a panel update, disable the add-on in Admin, Plugins.
 
 ## Known limits
 
-- Dark mode only.
+- In light mode the console's terminal keeps its dark colours.
 - The styles lean on the page markup of Pelican 1.0.0-rc.4 and Filament 4. After a panel update, check the server
   list, the console page and the sidebar.
 - With the queue set to `sync`, the theme does not rebuild its CSS by itself.

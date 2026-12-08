@@ -65,6 +65,7 @@ class ServerPagesProvider extends ServiceProvider
                 .dutc-details { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
                 .dutc-details-columns { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
                 .dutc-details-name { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; font-weight: 500; }
+                .dutc-details-switch { display: flex; align-items: center; gap: 12px; font-size: 14px; cursor: pointer; }
                 .dutc-details-link { font-size: 13px; font-weight: 400; color: var(--primary-400, #60a5fa); }
                 .dutc-details-list { display: grid; gap: 10px; margin: 0; }
                 .dutc-details-list > div { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }

@@ -3,11 +3,13 @@
 namespace WindingDuke77\DutcAdmin\Providers;
 
 use App\Enums\HeaderActionPosition;
+use App\Filament\Admin\Resources\Activities\Pages\ListActivities;
 use App\Filament\Admin\Resources\Servers\Pages\EditServer;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Support\Collection;
+use WindingDuke77\DutcAdmin\Filament\Admin\AuditExport;
 use WindingDuke77\DutcAdmin\Filament\Admin\ServerHeaderActions;
 use WindingDuke77\DutcAdmin\Models\RedactionRule;
 use Filament\View\PanelsRenderHook;
@@ -37,6 +39,11 @@ class AdminToolsProvider extends ServiceProvider
                     $log->properties = $properties instanceof Collection ? collect($redacted) : $redacted;
                 }
             });
+        }
+
+        // "Export to CSV" on Admin, Activity, for what the table shows.
+        if (config('dutc-admin.audit_export')) {
+            ListActivities::registerCustomHeaderActions(HeaderActionPosition::Before, AuditExport::make());
         }
 
         // "Clone" and "Create Package" on the admin server page.

@@ -18,6 +18,8 @@ Full guide: [DOCS.md](DOCS.md).
 - **Backups**: a Game column (what the server ran when the backup was made) and the size labelled as compressed.
 - **Reduced logging** per subuser: their file reads, downloads and console commands stay in the audit log without the
   details. Set by anyone who may edit the server's subusers.
+- **Crash alerts**: a panel notification and an email to the owner when a server stops on its own. Owners can turn
+  them off per server on Server Details.
 - **Server Splitter**: owners make a new server from part of a server's memory, disk and CPU; deleting it gives them
   back. Off until an admin turns it on in Admin, Server Splitter (allowed eggs, minimum sizes, how many per server).
 - **Backup Explorer**: browse a backup's files and restore one file or folder to the live server. Works with Wings and

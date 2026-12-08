@@ -3,6 +3,7 @@
 // Checks for the roll-up and headroom maths. Runs against a Pelican install's autoloader with this plugin's code:
 //   php plugins/dutc-metrics/tests/checks.php /var/www/pelican
 
+use WindingDuke77\DutcMetrics\Fleet;
 use WindingDuke77\DutcMetrics\Rollup;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
@@ -70,6 +71,14 @@ $check('peaks by node', Rollup::peaks($rows, fn (array $r) => ['node-' . $r['nod
 $check('peaks by egg', Rollup::peaks($rows, fn (array $r) => ['egg-' . $r['egg_id'] => 'e']), ['egg-1' => ['cpu' => 25.0, 'memory' => 100], 'egg-2' => ['cpu' => 20.0, 'memory' => 400]]);
 $check('peaks of the fleet', Rollup::peaks($rows, fn () => ['fleet' => 'Fleet']), ['fleet' => ['cpu' => 30.0, 'memory' => 410]]);
 $check('a row in no group', Rollup::peaks($rows, fn () => []), []);
+
+// Chart units: the one convert_bytes_to_readable would pick for the largest value.
+$check('unit of nothing', Fleet::unit(0, true), [1, 'Bytes']);
+$check('unit just under a KiB', Fleet::unit(1023, true), [1, 'Bytes']);
+$check('unit of a KiB', Fleet::unit(1024, true), [1024, 'KiB']);
+$check('unit of exactly a GiB', Fleet::unit(1073741824, true), [1073741824, 'GiB']);
+$check('unit of 1.5 GB, decimal', Fleet::unit(1.5e9, false), [1000000000, 'GB']);
+$check('unit past the last name', Fleet::unit(1e20, false), [1000 ** 5, 'PB']);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

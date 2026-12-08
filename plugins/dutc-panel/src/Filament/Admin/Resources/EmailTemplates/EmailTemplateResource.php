@@ -51,6 +51,7 @@ class EmailTemplateResource extends Resource
     {
         return collect(glob(app_path('Notifications/*.php')) ?: [])
             ->map(fn (string $file) => 'App\\Notifications\\' . basename($file, '.php'))
+            ->push(\WindingDuke77\DutcPanel\Notifications\NewSignIn::class)
             ->filter(fn (string $class) => class_exists($class) && method_exists($class, 'toMail'))
             ->mapWithKeys(fn (string $class) => [$class => Str::headline(class_basename($class))])
             ->sort()

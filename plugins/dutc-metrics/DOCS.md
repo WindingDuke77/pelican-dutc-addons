@@ -57,8 +57,10 @@ What is on it:
 
 - Six figures: CPU now, Memory now and Disk now, CPU headroom at peak, Memory headroom at peak, and Network. CPU and
   memory show their peak over the range. Network shows what was received and sent over the range.
-- Two charts, CPU and Memory, for all servers together. Each heading shows the peak. A gap in a line means nothing was
-  read then, because the node was down or the scheduler was not running.
+- Four charts, two to a row, for all servers together: CPU, Memory, Disk and Network. The CPU, Memory and Disk
+  headings show the peak. The Network chart has two lines, In and Out, and its heading shows what was received and
+  sent over the range. A gap in a line means nothing was read then, because the node was down or the scheduler was
+  not running.
 - Tables By node, By location, By egg and By tag. Each row shows the number of servers, CPU now, CPU peak, Memory now,
   Memory peak, Disk now and Network in, out.
 
@@ -79,9 +81,12 @@ How to read it:
 On a server, open Usage history. Anyone who may see the server's console can use it.
 
 1. Pick a Range: 1 hour, 24 hours, 7 days or 30 days.
-2. Read the two charts, CPU (in %) and Memory (in MiB). Each heading shows the peak over the range.
+2. Read the four charts: CPU (in %), Memory, Disk and Network. The CPU, Memory and Disk headings show the peak over
+   the range. Network has two lines, In and Out, and its heading shows what was received and sent over the range.
 
-The charts refresh every 60 seconds. Times are shown in your own time zone.
+The charts refresh every 60 seconds. Times are shown in your own time zone. Memory, disk and network are shown in the
+unit that suits the largest value, in KiB, MiB and so on, or KB, MB and so on when the panel uses decimal units. Each
+point on the Network chart is the traffic in that sample period: a minute, 5 minutes or an hour.
 
 ## How sampling and keeping work
 
@@ -111,7 +116,8 @@ The charts refresh every 60 seconds. Times are shown in your own time zone.
 ## Known limits
 
 - The ranges are fixed: 1 hour, 24 hours, 7 days and 30 days.
-- Usage history shows CPU and memory only. Disk and network are on the admin page only, and disk has no chart.
+- Disk is the latest reading in each sample period, not its peak. Network points are added up per sample period, so
+  their height depends on the range picked.
 - Nodes are asked one after another, with 2 seconds to connect and 5 seconds in all for each node.
 - On longer ranges a peak adds up each server's own highest reading in the period. It can be a little above what was
   in use at one moment.

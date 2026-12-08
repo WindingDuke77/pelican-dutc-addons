@@ -8,6 +8,13 @@ return [
     'email_templates' => (bool) env('DUTC_PANEL_EMAIL_TEMPLATES', true),
     'email_log' => (bool) env('DUTC_PANEL_EMAIL_LOG', true),
 
+    // Sign-in protection: lock an account for a while after this many wrong passwords in 15 minutes.
+    'login_lock' => (bool) env('DUTC_PANEL_LOGIN_LOCK', true),
+    'login_attempts' => (int) env('DUTC_PANEL_LOGIN_ATTEMPTS', 5),
+    'login_lock_minutes' => (int) env('DUTC_PANEL_LOGIN_LOCK_MINUTES', 15),
+    // E-mail a user who signs in from a browser not seen on their account in the last 90 days.
+    'new_signin_email' => (bool) env('DUTC_PANEL_NEW_SIGNIN_EMAIL', true),
+
     // Branding, written by Admin, Branding. The name, logo and favicon also live in Pelican's own APP_NAME, APP_LOGO
     // and APP_FAVICON; uploaded files are kept as paths on the public disk, so the page can show and replace them.
     'logo_file' => env('WHITELABEL_LOGO_FILE'),
