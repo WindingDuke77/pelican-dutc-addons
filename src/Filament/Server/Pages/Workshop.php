@@ -4,6 +4,7 @@ namespace WindingDuke77\DutcGames\Filament\Server\Pages;
 
 use App\Enums\SubuserPermission;
 use App\Exceptions\Http\Server\FileSizeTooLargeException;
+use App\Exceptions\Repository\FileNotEditableException;
 use App\Facades\Activity;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -56,11 +57,17 @@ class Workshop extends GamePage
     }
 
     /** @return string[] */
-    private function currentIds(): array
+    private function currentIds(bool $forWrite = false): array
     {
         try {
             return Steam::luaIds((string) Games::daemon($this->server(), 15)->getContent('/' . $this->luaFile(), 512 * 1024));
-        } catch (FileNotFoundException|FileSizeTooLargeException) {
+        } catch (FileNotFoundException) {
+            return [];
+        } catch (FileSizeTooLargeException|FileNotEditableException $exception) {
+            // Keep must not read an unreadable file as empty: the write would then wipe the addons in it.
+            throw_if($forWrite, new InvalidArgumentException($this->luaFile() . ' is over 512 KB or cannot be read, so the addons in it cannot be kept. Nothing was written. Turn off Keep to replace the file, or make it smaller first.'));
+            throw_unless($exception instanceof FileSizeTooLargeException, $exception);
+
             return [];
         }
     }
@@ -112,7 +119,7 @@ class Workshop extends GamePage
 
     private function write(string $input, bool $keep): string
     {
-        $ids = array_values(array_unique([...($keep ? $this->currentIds() : []), ...$this->resolve($input)]));
+        $ids = array_values(array_unique([...($keep ? $this->currentIds(true) : []), ...$this->resolve($input)]));
         $app = (int) config('dutc-games.workshop.app_id', 4000);
         $details = app(Steam::class)->details($ids);
 
