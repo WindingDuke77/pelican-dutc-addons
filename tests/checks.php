@@ -5,9 +5,12 @@
 //   php plugins/dutc-network/tests/checks.php /var/www/pelican
 
 use WindingDuke77\DutcNetwork\Models\CustomDomain;
+use WindingDuke77\DutcNetwork\Models\GameSubdomain;
 use WindingDuke77\DutcNetwork\Models\Gateway;
+use WindingDuke77\DutcNetwork\Policies\GameSubdomainPolicy;
 use WindingDuke77\DutcNetwork\Services\Caddy;
 use WindingDuke77\DutcNetwork\Services\Ports;
+use WindingDuke77\DutcNetwork\Subdomains\Records;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
 $loader = require "$panel/vendor/autoload.php";
@@ -98,5 +101,49 @@ $check('probe', Ports::openTcp(['up' => "127.0.0.1:$openPort", 'down' => "127.0.
 $check('probe stays within its timeout', microtime(true) - $started < 3, true);
 fclose($listener);
 
-echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
+// Custom domain ownership: the TXT record must hold the domain's own code, exactly.
+$check('txt proves', CustomDomain::proves(['v=spf1 -all', 'abc123'], 'abc123'), true);
+$check('txt refuses another code', CustomDomain::proves(['abc124', 'xabc123'], 'abc123'), false);
+$check('txt refuses no records', CustomDomain::proves([], 'abc123'), false);
+$check('txt refuses an empty code', CustomDomain::proves([''], ''), false);
+
+// Game subdomains: a name that is another domain, or a parent of one, is refused (mc on example.com when
+// mc.example.com is a domain), and a subdomain's records are only its own names, never another domain's under it.
+$domains = ['example.com', 'mc.example.com', 'a.b.example.org'];
+$check('clash: another domain', Records::clashes('mc.example.com', $domains), true);
+$check('clash: parent of a domain', Records::clashes('b.example.org', $domains), true);
+$check('clash: case', Records::clashes('MC.example.com', $domains), true);
+$check('clash: ordinary name', Records::clashes('play.example.com', $domains), false);
+$check('clash: only whole labels', Records::clashes('c.example.com', $domains), false);
+// Our records under a subdomain are its own, unless they sit under another subdomain or domain of the panel.
+$others = ['mc.example.com', 'play.mc.example.com', 'example.com', 'other.example.com'];
+$check('own: the name', Records::isOwnName('mc.example.com', 'mc.example.com', $others), true);
+$check('own: its SRV', Records::isOwnName('_minecraft._tcp.mc.example.com', 'mc.example.com', $others), true);
+$check('own: case', Records::isOwnName('_Minecraft._TCP.MC.example.com', 'mc.example.com', $others), true);
+$check('own: a name the egg used to ask for', Records::isOwnName('info.mc.example.com', 'mc.example.com', $others), true);
+$check('own: not another subdomain under it', Records::isOwnName('play.mc.example.com', 'mc.example.com', $others), false);
+$check('own: not that one\'s SRV either', Records::isOwnName('_minecraft._tcp.play.mc.example.com', 'mc.example.com', $others), false);
+$check('own: that one owns its own', Records::isOwnName('_minecraft._tcp.play.mc.example.com', 'play.mc.example.com', $others), true);
+$check('own: a parent domain is no reason to refuse', Records::isOwnName('voice.other.example.com', 'other.example.com', $others), true);
+$check('own: not a longer name', Records::isOwnName('xmc.example.com', 'mc.example.com', $others), false);
+$check('own: dots in the base are literal', Records::isOwnName('_a._tcp.mcxexample.com', 'mc.example.com', $others), false);
+
+// The address a subdomain points at: no name is looked up once a public IP is found.
+$looked = [];
+$lookup = function (string $host) use (&$looked): ?string {
+    $looked[] = $host;
+
+    return '198.51.100.20';
+};
+$check('address: public IP first', Records::pickAddress(['203.0.113.10', 'alias.example.net', 'node.example.net'], $lookup), '203.0.113.10');
+$check('address: nothing looked up after it', $looked, []);
+$check('address: stops at the first public name', Records::pickAddress(['0.0.0.0', 'alias.example.net', 'node.example.net'], $lookup), '198.51.100.20');
+$check('address: one lookup', $looked, ['alias.example.net']);
+
+// Subdomain permissions: on server 1's pages a subdomain of server 2 is never allowed, whatever the user may do.
+$check('policy: own server', GameSubdomainPolicy::onServer(new GameSubdomain(['server_id' => 1]), 1), true);
+$check('policy: another server', GameSubdomainPolicy::onServer(new GameSubdomain(['server_id' => 2]), 1), false);
+$check('policy: no record (list, create)', GameSubdomainPolicy::onServer(null, 1), true);
+
+echo $failed ?"$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

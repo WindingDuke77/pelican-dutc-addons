@@ -51,7 +51,12 @@ class GameSubdomainPolicy
             return $user->can("$admin dutc_subdomain");
         }
 
-        // Only this server's own subdomains.
-        return (!$subdomain instanceof GameSubdomain || $subdomain->server_id === $server->id) && $user->can("dutc_subdomain.$subuser", $server);
+        return self::onServer($subdomain, $server->id) && $user->can("dutc_subdomain.$subuser", $server);
+    }
+
+    /** Only this server's own subdomains: never another server's, whatever the user may do on this one. */
+    public static function onServer(?Model $subdomain, int $serverId): bool
+    {
+        return !$subdomain instanceof GameSubdomain || $subdomain->server_id === $serverId;
     }
 }

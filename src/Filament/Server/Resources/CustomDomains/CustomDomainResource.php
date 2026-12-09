@@ -120,7 +120,7 @@ class CustomDomainResource extends Resource
 
         $notification = match (true) {
             !$dnsOk => Notification::make()->warning()->title("Waiting for DNS for {$domain->domain}")
-                ->body("Create a {$record['type']} record for {$domain->domain} with the value {$record['value']}. The domain goes live within ten minutes of the record showing up, or press Check DNS."),
+                ->body("Create a {$record['type']} record for {$domain->domain} with the value {$record['value']}" . ($domain->verified_at ? '' : ', and a TXT record ' . CustomDomain::TXT . ".{$domain->domain} with the value {$domain->token}, which proves the domain is yours") . '. The domain goes live within ten minutes of the records showing up, or press Check DNS.'),
             $error !== null => Notification::make()->danger()->title('The gateway could not be updated')
                 ->body('Your domain is saved. The panel admin can see what went wrong on the Central Gateways page.'),
             $domain->targetAllocation() === null => Notification::make()->danger()->title("Port {$domain->port} is no longer on this server")
@@ -158,6 +158,11 @@ class CustomDomainResource extends Resource
                     ->fontFamily('mono')
                     ->copyable()
                     ->copyableState(fn (CustomDomain $domain): string => $domain->gateway->address),
+                TextColumn::make('token')
+                    ->label('TXT record to create')
+                    ->description(fn (CustomDomain $domain): string => 'Name: ' . CustomDomain::TXT . ".{$domain->domain}")
+                    ->fontFamily('mono')
+                    ->copyable(),
                 TextColumn::make('status')
                     ->badge()
                     ->state(fn (CustomDomain $domain): string => self::status($domain))
@@ -167,7 +172,7 @@ class CustomDomainResource extends Resource
                         default => 'danger',
                     })
                     ->description(fn (CustomDomain $domain): ?string => match (self::status($domain)) {
-                        'Waiting for DNS' => 'Checked ' . $domain->dns_checked_at?->diffForHumans(),
+                        'Waiting for DNS' => ($domain->verified_at ? '' : 'TXT record not seen yet. ') . 'Checked ' . $domain->dns_checked_at?->diffForHumans(),
                         'Port missing' => "Port {$domain->port} is no longer on this server; edit the domain",
                         'Gateway not updated' => 'The panel admin can see why',
                         default => null,
@@ -194,7 +199,7 @@ class CustomDomainResource extends Resource
                     ->after(fn (CustomDomain $record) => self::checkAndPush($record)),
             ])
             ->emptyStateHeading('No custom domains')
-            ->emptyStateDescription('Use your own domain for a website this server runs, such as a live map. Point its DNS at the gateway once; it keeps working if the server moves to another node.');
+            ->emptyStateDescription('Use your own domain for a website this server runs, such as a live map. Point its DNS at the gateway once, and add a TXT record that proves it is yours; it keeps working if the server moves to another node.');
     }
 
     public static function getPages(): array

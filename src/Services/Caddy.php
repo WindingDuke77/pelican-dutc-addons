@@ -39,13 +39,14 @@ final class Caddy
     }
 
     /**
-     * Sends the gateway its domains: only those whose DNS points at it, so Caddy never asks for certificates it cannot
-     * get (Let's Encrypt limits failed attempts). Returns the error, or null; the result is saved on the gateway.
+     * Sends the gateway its domains: only those proven the owner's whose DNS points at it, so Caddy never asks for
+     * certificates it cannot get (Let's Encrypt limits failed attempts). Returns the error, or null; the result is
+     * saved on the gateway.
      */
     public function push(Gateway $gateway): ?string
     {
         $routes = [];
-        foreach ($gateway->domains()->where('dns_ok', true)->with('server.allocations.node')->get() as $domain) {
+        foreach ($gateway->domains()->where('dns_ok', true)->whereNotNull('verified_at')->with('server.allocations.node')->get() as $domain) {
             /** @var CustomDomain $domain */
             if ($dial = $domain->upstream()) {
                 $routes[$domain->domain] = $dial;
