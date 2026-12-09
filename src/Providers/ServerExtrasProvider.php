@@ -60,9 +60,10 @@ class ServerExtrasProvider extends ServiceProvider
                 ->label('Reduced logging')
                 ->tooltip('Keep this subuser\'s file reads, downloads and console commands in the audit log without their details.')
                 ->state(fn (Subuser $subuser): bool => DB::table('dutc_servers_reduced_logging')->where('subuser_id', $subuser->id)->exists())
-                ->disabled(fn (Subuser $subuser): bool => !user()?->can(SubuserPermission::UserUpdate, $subuser->server))
+                // A subuser may not hide their own activity from the audit log.
+                ->disabled(fn (Subuser $subuser): bool => !user()?->can(SubuserPermission::UserUpdate, $subuser->server) || $subuser->user_id === user()?->id)
                 ->updateStateUsing(function (Subuser $subuser, bool $state): bool {
-                    abort_unless(user()?->can(SubuserPermission::UserUpdate, $subuser->server), 403);
+                    abort_unless(user()?->can(SubuserPermission::UserUpdate, $subuser->server) && $subuser->user_id !== user()?->id, 403);
                     $state
                         ? DB::table('dutc_servers_reduced_logging')->insertOrIgnore(['subuser_id' => $subuser->id, 'created_at' => now(), 'updated_at' => now()])
                         : DB::table('dutc_servers_reduced_logging')->where('subuser_id', $subuser->id)->delete();

@@ -86,6 +86,8 @@ final class Splitter
 
         return match (true) {
             !config('dutc-servers.splitter.enabled') => 'Server splitting is turned off.',
+            // Deleting a middle server would give its full share back while its own split server keeps part of it.
+            Split::query()->where('child_id', $server->id)->exists() => 'This server was split from another server, so it cannot be split again.',
             $server->memory <= 0 || $server->disk <= 0 => 'This server has unlimited memory or disk, and an unlimited amount cannot be split. Ask an admin to give it limits first.',
             $server->isInConflictState() => 'This server is installing, suspended, restoring a backup or moving, so it cannot be split right now.',
             Split::query()->where('parent_id', $server->id)->count() >= $max => "This server already has the most split servers allowed ({$max}).",

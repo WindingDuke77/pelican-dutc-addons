@@ -154,7 +154,7 @@ rest of the time. It can be pressed while the server is running, and it asks you
 
 Open the server's subuser list and turn on "Reduced logging" for a subuser. From then on their file reads, file
 downloads and console commands are still logged, but without which file or which command. Earlier entries are not
-changed. Turn the switch off to log details again.
+changed. Turn the switch off to log details again. A subuser cannot change their own switch.
 
 ## Server Splitter
 
@@ -177,6 +177,8 @@ the same permissions on the new one. To remove a split server, press Delete on i
 its files and its backups are deleted for good, and its memory, disk and CPU go back. The share also goes back when
 an admin deletes the server elsewhere. Splits and deletions are written to the audit log.
 
+A split server cannot be split again. Split the original server instead.
+
 ## Backup Explorer
 
 Backups are read and restored on Pelican's queue worker. If "Reading the backup" never ends, check it is running.
@@ -190,7 +192,7 @@ Backups are read and restored on Pelican's queue worker. If "Reading the backup"
 
 You get a notification when the restore is done, or one that says it failed. Files are written to a hidden folder
 first and moved into place at the end, so a failed restore leaves the live files as they were. Each restore is written
-to the audit log. A backup's listing is kept for a week, so opening it again is quick.
+to the audit log. A backup's listing is kept for a week, so opening it again is quick. Deleting the backup clears it.
 
 ## Troubleshooting
 
@@ -199,12 +201,16 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
 | "Set by the server environment, so not changed here" | Those values are set outside `.env`, for example in Docker. Change them there. |
 | "The panel cannot write its .env file" (Server Splitter) | Set the `DUTC_SPLITTER_` values in the server environment. |
 | "Stop the server first" | Change version only works while the server is offline. |
+| "The node did not answer" (Change version) | Check the node is online, then try again. |
+| "The version was not changed" | Saving the new edition or version failed, so nothing changed. Try again. |
+| "The version was changed, but the reinstall did not start" | The node refused the reinstall. Check the node, then reinstall from Settings to download the new version. |
 | "The admin has locked the version for this game." | Only an admin can change the version on this egg. |
 | "This game does not accept ... as a version." | Type a version the egg allows. |
 | "Fill in these startup settings first" | Fill in the named startup settings, then try again. |
 | "Server splitting is turned off." | An admin turns it on in Admin, Server Splitter. |
 | "This server has unlimited memory or disk" | An admin gives the server limits first. |
 | "This server already has the most split servers allowed" | Delete a split server, or an admin raises the limit. |
+| "This server was split from another server, so it cannot be split again." | Split the original server instead. |
 | "There is no free port for the new server." | An admin adds ports to the node. |
 | "The node could not create the new server." | Nothing was taken. Check the node and try again. |
 | "... was not deleted", "Could not check the server files" | The node did not answer. Try again later. |
@@ -220,6 +226,7 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
 - Unlimited memory or disk cannot be split. Unlimited CPU is shared, so the new server gets unlimited CPU too.
 - A server that is installing, suspended, restoring a backup or moving cannot be split, and a split is refused when
   the server already uses more disk than it would keep.
+- A split server cannot be split again, so its share always goes back to the server it came from.
 - Backup Explorer leaves links and device files out of the listing, and a read or restore may take up to an hour.
 - Restored files get new permissions and dates.
 - A server that restarts itself without a crash, for example a plugin that restarts it every night, also gets an
