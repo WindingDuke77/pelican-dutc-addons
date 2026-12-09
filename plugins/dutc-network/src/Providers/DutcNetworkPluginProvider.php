@@ -31,7 +31,8 @@ class DutcNetworkPluginProvider extends ServiceProvider
     {
         if (config('dutc-network.firewall')) {
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-                $schedule->call(fn () => app(FirewallCheck::class)->run())->hourly()->name('dutc-network-firewall')->withoutOverlapping();
+                // The lock lapses after an hour, so a killed run cannot stop the check for a day.
+                $schedule->call(fn () => app(FirewallCheck::class)->run())->hourly()->name('dutc-network-firewall')->withoutOverlapping(60);
             });
         }
 
@@ -59,7 +60,8 @@ class DutcNetworkPluginProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->call(fn () => app(Caddy::class)->resync())->everyTenMinutes()->name('dutc-network-resync')->withoutOverlapping();
+            // The lock lapses after 15 minutes, so a killed run cannot stop the resync for a day.
+            $schedule->call(fn () => app(Caddy::class)->resync())->everyTenMinutes()->name('dutc-network-resync')->withoutOverlapping(15);
         });
     }
 

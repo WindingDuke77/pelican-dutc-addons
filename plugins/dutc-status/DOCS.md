@@ -78,7 +78,7 @@ The PIN is kept as a hash in the database. It cannot be read back, only replaced
 | Wait before telling | 2 minutes unless changed. A problem over by then sends nothing. |
 
 **Send a test** sends a test to what is saved (3 every 10 minutes). The webhook is kept encrypted. Alerts go through
-the queue; when Background jobs is down they are sent straight away instead.
+the queue; when Background jobs is down, or the worker is busy with a job, they are sent straight away instead.
 
 What is down together goes in one message, and another follows when it works again. Rows under maintenance send
 nothing.
@@ -88,8 +88,8 @@ nothing.
 - A device enters it once and then stays unlocked. The memory lasts 400 days and starts again with each visit.
 - To lock a device again, clear the page's cookies in its browser.
 - A new PIN signs every device out at once.
-- After 5 wrong tries from one address, or 30 from everyone, the page waits up to 15 minutes before it takes another.
-  Each page counts its own tries.
+- After 5 tries from one address in 15 minutes, the page waits up to 15 minutes before it takes another from that
+  address. Each page counts its own tries, and each visitor's address its own, so a stranger cannot lock others out.
 
 ## Permissions
 
@@ -259,6 +259,13 @@ panel.
 ## How checking works
 
 - Once a minute, on Pelican's scheduler. A check that fails is tried again after 2 seconds before it counts as down.
+- The main page gets 25 seconds each minute, then people's pages share 25 more. A row not reached in time keeps its
+  last state and is checked first the next minute.
+- Background jobs is up when the queue ran the add-on's heartbeat in the last 10 minutes, or while one job holds the
+  worker: other add-ons have jobs (file syncs, backups) that run for up to an hour. A job running for over 2 hours
+  counts as stuck, so the row goes down.
+- A Minecraft server is not asked when its node does not answer; it shows as unknown then, next to the node that is
+  down.
 - Each node gets two small requests, for all its servers together. A node in maintenance mode shows as Off.
 - A problem starts at the first failed minute and ends at the first good one. It is listed for 14 days, and daily
   figures are kept for 90 days.
@@ -275,7 +282,7 @@ panel.
 | --- | --- |
 | "No PIN has been set yet." | Set one on the page's Settings tab, under Lock. |
 | "First check is running" for longer than a few minutes, or "Checks are paused" | Check that Pelican's scheduler is running. |
-| Background jobs is down | Check the queue worker (`pelican-queue`). |
+| Background jobs is down | Check the queue worker (`pelican-queue`). A job that has run for over 2 hours also counts as down. |
 | File transfer of a location is down | The panel cannot reach the node's SFTP address and port. Look at the node's SFTP alias. |
 | A server you want is missing | Turn on Shown on the page's What it shows tab. |
 | A Minecraft server runs but shows as down | The panel cannot reach its port. Open it in the firewall, or turn off Ask the game itself. |
@@ -297,6 +304,10 @@ panel.
 - The page is part of the panel. When the panel or its machine is down, so is the page. A page that must survive that
   has to run on another machine.
 - Alerts come from the panel too: when the panel itself is down, nothing is sent.
-- Nodes are checked one after another. Many nodes that are down at once can make a round take longer than a minute.
+- Nodes are checked one after another. Many rows that are slow at once can fill the main page's 25 seconds, so some
+  rows are then checked every second or third minute.
+- While a long job holds the queue worker, Background jobs shows as up, even if the worker would not take the next job.
+- Tries at the PIN are counted per address. Behind a proxy that the panel does not trust, every visitor has the
+  proxy's address and shares one count.
 - Players: Minecraft (Java) directly, other games only through Player Counter.
 - History starts when the row is first shown.

@@ -2,12 +2,14 @@
 
 namespace WindingDuke77\DutcServers;
 
+use App\Enums\ContainerStatus;
 use App\Enums\SubuserPermission;
 use App\Enums\TablerIcon;
 use App\Facades\Activity;
 use App\Models\Egg;
 use App\Models\Server;
 use App\Models\ServerVariable;
+use App\Repositories\Daemon\DaemonServerRepository;
 use App\Services\Eggs\EggChangerService;
 use App\Services\Servers\ReinstallServerService;
 use Filament\Actions\Action;
@@ -123,8 +125,11 @@ final class VersionSwitch
             return;
         }
 
-        if (!$server->retrieveStatus()->isOffline()) {
-            Notification::make()->title('Stop the server first')->body('The version can only be changed while the server is offline.')->warning()->send();
+        // Asked fresh: the cached status can be a minute old.
+        $state = app(DaemonServerRepository::class)->setServer($server)->getState();
+        if ($state !== ContainerStatus::Offline) {
+            Notification::make()->title($state === null ? 'The node did not answer' : 'Stop the server first')
+                ->body($state === null ? 'Try again in a minute.' : 'The version can only be changed while the server is offline.')->warning()->send();
 
             return;
         }
@@ -138,26 +143,39 @@ final class VersionSwitch
         }
 
         try {
-            if ($eggId !== $server->egg_id) {
-                app(EggChangerService::class)->handle($server, $eggId, keepOldVariables: true);
-                $server->refresh();
-            }
+            DB::transaction(function () use ($server, $eggId, $version): void {
+                if ($eggId !== $server->egg_id) {
+                    app(EggChangerService::class)->handle($server, $eggId, keepOldVariables: true);
+                    $server->refresh();
+                }
 
-            $variable = $this->versionVariable($server->egg);
-            if ($variable && $version !== '') {
-                ServerVariable::query()->updateOrCreate(
-                    ['server_id' => $server->id, 'variable_id' => $variable->id],
-                    ['variable_value' => $version],
-                );
-            }
+                $variable = $this->versionVariable($server->egg);
+                if ($variable && $version !== '') {
+                    ServerVariable::query()->updateOrCreate(
+                        ['server_id' => $server->id, 'variable_id' => $variable->id],
+                        ['variable_value' => $version],
+                    );
+                }
 
-            // Paper's download service refuses requests without a user agent naming who is asking.
-            $this->fillEmpty($server, 'USER_AGENT', config('app.name') . '/' . config('app.version') . ' (' . config('app.url') . ')');
+                // Paper's download service refuses requests without a user agent naming who is asking.
+                $this->fillEmpty($server, 'USER_AGENT', config('app.name') . '/' . config('app.version') . ' (' . config('app.url') . ')');
+            });
+        } catch (Throwable $exception) {
+            $server->refresh();
+            report($exception);
+            Notification::make()->title('The version was not changed')->body($exception->getMessage())->danger()->send();
 
+            return;
+        }
+
+        // Saved first: Wings starts the reinstall in the background and reads the egg back from the panel.
+        try {
             app(ReinstallServerService::class)->handle($server);
         } catch (Throwable $exception) {
             report($exception);
-            Notification::make()->title('The version was not changed')->body($exception->getMessage())->danger()->send();
+            Notification::make()->title('The version was changed, but the reinstall did not start')
+                ->body('The server is set to ' . $server->egg->name . ' ' . $version . '. Reinstall it from Settings to download it. ' . $exception->getMessage())
+                ->danger()->persistent()->send();
 
             return;
         }

@@ -23,10 +23,4 @@ class Location extends Model
     {
         return Server::query()->whereIn('node_id', $this->nodes()->pluck('nodes.id'))->count();
     }
-
-    /** The location a node is in, if any. */
-    public static function ofNode(int $nodeId): ?self
-    {
-        return static::query()->whereHas('nodes', fn ($query) => $query->where('nodes.id', $nodeId))->first();
-    }
 }

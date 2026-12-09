@@ -2,7 +2,7 @@
     "id": "dutc-files",
     "name": "DUTC Files",
     "author": "WindingDuke77",
-    "version": "1.0.5",
+    "version": "2.0.0",
     "description": "File manager extras: a 7-day trash, Git clone and pull, Quick Access, a folder tree, folder upload, hidden files and SFTP details",
     "category": "plugin",
     "url": "https://pelican.dev/plugins/dutc-files",

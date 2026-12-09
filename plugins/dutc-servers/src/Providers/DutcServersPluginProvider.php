@@ -4,12 +4,15 @@ namespace WindingDuke77\DutcServers\Providers;
 
 use App\Enums\TablerIcon;
 use App\Filament\Server\Resources\Backups\BackupResource;
+use App\Models\Backup;
 use App\Models\Server;
 use App\Models\Subuser;
 use Filament\Tables\Table;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
+use WindingDuke77\DutcServers\Backups\BackupFiles;
 use WindingDuke77\DutcServers\CrashWatch;
 use WindingDuke77\DutcServers\Filament\Server\Pages\BackupExplorer;
 use WindingDuke77\DutcServers\Splitter;
@@ -25,6 +28,7 @@ class DutcServersPluginProvider extends ServiceProvider
         Server::deleting(fn (Server $server) => Splitter::giveBack($server));
 
         BackupResource::modifyTable(fn (Table $table) => $table->pushRecordActions([BackupExplorer::exploreAction()]));
+        Backup::deleted(fn (Backup $backup) => Cache::forget(BackupFiles::cacheKey($backup)));
 
         // Pelican's audit log reads its texts from the activity translations.
         $this->callAfterResolving('translator', function (Translator $translator): void {

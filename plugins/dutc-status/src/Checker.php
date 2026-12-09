@@ -28,10 +28,12 @@ final class Checker
 
     private const FIRST = 'dutc-status.first-beat';
 
-    /** People's pages share this many seconds each minute, after the main page has been read and saved. */
+    /** The main page gets this many seconds each minute, then people's pages share as many again. */
     private const SECONDS = 25;
 
     private const REACHED = 'dutc-status.reached';
+
+    private const MAIN_REACHED = 'dutc-status.main-reached';
 
     /** @var array<int, array{servers: ?array<string, array<string, mixed>>, machine: ?array<string, mixed>, ms: ?int}> */
     private array $nodes = [];
@@ -53,27 +55,40 @@ final class Checker
 
         // Read before this minute's heartbeat joins the queue, so a queue that has just stopped is noticed.
         $beat = cache()->get(Heartbeat::KEY);
+        $busy = cache()->get(Heartbeat::BUSY);
         cache()->add(self::FIRST, $now, 86400 * 365);
-        $first = (int) cache()->get(self::FIRST, $now);
+        $jobs = Judge::jobs($now, $beat === null ? null : (int) $beat, $busy === null ? null : (int) $busy, (int) cache()->get(self::FIRST, $now));
         Heartbeat::dispatch($now);
-        $read = fn (Item $item) => $this->read($item, $now, $beat === null ? null : (int) $beat, $first);
+        $read = fn (Item $item) => $this->read($item, $jobs);
 
         $main = Page::main();
         $items = new Collection();
         if ($main->served()) {
             self::addMissing();
             $items = $this->shown()->where('page_id', $main->id)->get();
-            $results = $items->mapWithKeys(fn (Item $item) => [$item->id => $read($item)])->all();
+            // A time limit, so slow rows cannot make a run outlast its lock. Whoever is not reached in time is first next minute.
+            $until = microtime(true) + self::SECONDS;
+            $reached = (int) cache()->get(self::MAIN_REACHED, 0);
+            [$later, $earlier] = $items->partition(fn (Item $item) => $item->id > $reached);
+            $results = [];
+            foreach ($later->concat($earlier) as $item) {
+                if (microtime(true) > $until) {
+                    break;
+                }
+                $results[$item->id] = $read($item);
+                $reached = $item->id;
+            }
+            cache()->forever(self::MAIN_REACHED, $reached);
 
             // When nothing at all over the network answers, the panel's own connection is the likely cause.
-            $remote = $items->whereIn('kind', ['node', 'files', 'http', 'tcp']);
+            $remote = $items->whereIn('kind', ['node', 'files', 'http', 'tcp'])->whereIn('id', array_keys($results));
             if ($remote->count() > 1 && $remote->every(fn (Item $item) => $results[$item->id]['state'] === 'down') && !Probes::online()) {
                 cache()->forever(self::PAUSED, true);
                 cache()->forever(self::CHECKED, $now);
 
                 return;
             }
-            $this->save($items, $results, $now);
+            $this->save($items->whereIn('id', array_keys($results)), $results, $now);
         }
 
         $this->others($read, $now);
@@ -82,7 +97,8 @@ final class Checker
         $this->certificates($items, $now);
         cache()->forget(self::PAUSED);
         cache()->forever(self::CHECKED, $now);
-        if ($now % 3600 < 60) {
+        // Once an hour, whenever a run gets here: a slow run must not skip it for good.
+        if (cache()->add('dutc-status.pruned', true, 3600)) {
             History::prune($now);
         }
         try {
@@ -174,14 +190,14 @@ final class Checker
     }
 
     /** @return array{state: string, reading: array<string, mixed>} */
-    private function read(Item $item, int $now, ?int $beat, int $first): array
+    private function read(Item $item, string $jobs): array
     {
         $target = $item->target ?? [];
 
         return match ($item->kind) {
             'panel' => $this->timed(fn () => Probes::http(rtrim((string) config('app.url'), '/') . '/up')),
             'database' => $this->timed(fn () => DB::select('select 1')),
-            'jobs' => ['state' => $beat !== null && $now - $beat < 600 ? 'up' : ($now - $first < 600 ? 'unknown' : 'down'), 'reading' => []],
+            'jobs' => ['state' => $jobs, 'reading' => []],
             'node' => $this->node($item->node),
             'files' => !$item->node || $item->node->isUnderMaintenance() ? ['state' => 'off', 'reading' => []]
                 : $this->timed(fn () => Probes::tcp((string) ($item->node->daemon_sftp_alias ?: $item->node->fqdn), (int) $item->node->daemon_sftp, 'SSH-')),
@@ -272,7 +288,8 @@ final class Checker
         $running = ($wings['state'] ?? '') === 'running';
         $reading = [];
         $answered = null;
-        if ($item->answers && $server->allocation && ($running || $wings === null)) {
+        // Not asked when the node is silent: the row is unknown then anyway, and 25 games on a dead node would take minutes.
+        if ($item->answers && $server->allocation && $running) {
             $ip = $server->allocation->ip;
             $host = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? $ip : $server->node->fqdn;
             $ping = $this->timed(fn () => Probes::minecraft($host, $server->allocation->port));

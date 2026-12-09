@@ -182,7 +182,8 @@ The page lists the addons in `garrysmod/lua/autorun/server/workshop.lua`. Player
 
 1. Click Write workshop.lua. In Collection or addons, enter a Workshop collection link or ID, or addon links or IDs,
    one per line or separated by commas.
-2. Leave "Keep the addons already in the file" on to add to the list. Turn it off to replace the list.
+2. Leave "Keep the addons already in the file" on to add to the list. Turn it off to replace the list. If the file is
+   over 512 KB or cannot be read, Keep stops with a message and nothing is written.
 3. Confirm. Collections are replaced by the addons in them. The file is written from scratch, so comments are lost.
 
 Download to server takes the same links or IDs. Items Steam offers as a plain file are saved in `garrysmod/addons`.
@@ -253,6 +254,7 @@ download these files.
   packs over 64 MB, and keeps up to 1,000 findings (50 per file).
 - Workshop installs are not tracked, so they get no update check. Download an item again to get its newest version.
 - Workshop: most items need SteamCMD. One request takes up to 1,000 items. Old packed `.gma` files over 64 MB cannot
-  be unpacked on the panel.
+  be unpacked on the panel. The page reads at most 512 KB of `workshop.lua`: a larger file shows no addons, and Write
+  workshop.lua with Keep on refuses to run rather than lose them.
 - FiveM: Linux builds only. The longer list of builds is read from a web page, so it may shrink to the channel builds.
 - FastDL: files go up as they are, not as `.bz2`. Files over 200 MB are left out by default.

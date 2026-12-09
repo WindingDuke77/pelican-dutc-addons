@@ -33,7 +33,7 @@ class DutcFilesPluginProvider extends ServiceProvider
             $backup->ignored_files = array_values(array_unique([...(array) $backup->ignored_files, Trash::ROOT]));
         });
 
-        // The trash lives in /.trash on each server; keep it out of the file list.
+        // The trash lives in /.dutc-trash on each server; keep it out of the file list.
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,
             fn (): string => '<style>.fi-ta-row:has(a[href$="/files/' . Trash::ROOT . '"]) { display: none; }'
@@ -78,7 +78,8 @@ class DutcFilesPluginProvider extends ServiceProvider
             $schedule->call(fn () => app(Trash::class)->purgeExpired())
                 ->hourly()
                 ->name('dutc-files-purge-trash')
-                ->withoutOverlapping();
+                // The lock lapses after 60 minutes (not the default 24 hours), so a crashed run skips only one purge.
+                ->withoutOverlapping(60);
         });
     }
 }

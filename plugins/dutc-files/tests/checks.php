@@ -1,9 +1,10 @@
 <?php
 
-// Checks for Search text. Runs against a Pelican install's autoloader with this plugin's code:
+// Checks for Search text and the trash. Runs against a Pelican install's autoloader with this plugin's code:
 //   php plugins/dutc-files/tests/checks.php /var/www/pelican
 
 use WindingDuke77\DutcFiles\Services\TextSearch;
+use WindingDuke77\DutcFiles\Services\Trash;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
 $loader = require "$panel/vendor/autoload.php";
@@ -40,6 +41,18 @@ $check('regex', TextSearch::matchLines($text, TextSearch::matcher('^online-mode=
 $check('regex with ~', TextSearch::matchLines('a~b', TextSearch::matcher('a~b', true), 10), [['line' => 1, 'text' => 'a~b']]);
 $check('bad regex', TextSearch::matcher('(unclosed', true), null);
 $check('long line cut', mb_strlen(TextSearch::matchLines(str_repeat('x', 500), TextSearch::matcher('x', false), 1)[0]['text']), 200);
+
+// Trash records a deleted path takes with it: all, one slot, one item, or none.
+$check('trash root', Trash::recordsAt('/.dutc-trash'), []);
+$check('trash root, no slash', Trash::recordsAt('.dutc-trash/'), []);
+$check('whole slot', Trash::recordsAt('/.dutc-trash/01abc'), ['01abc']);
+$check('one item', Trash::recordsAt('/.dutc-trash/01abc/world'), ['01abc', 'world']);
+$check('one item, doubled slash', Trash::recordsAt('//.dutc-trash//01abc/world'), ['01abc', 'world']);
+$check('file inside an item', Trash::recordsAt('/.dutc-trash/01abc/world/level.dat'), null);
+$check('outside the trash', Trash::recordsAt('/world'), null);
+$check('trash-like name', Trash::recordsAt('/.dutc-trash-old/01abc'), null);
+$check('trash folder deeper down', Trash::recordsAt('/plugins/.dutc-trash/01abc'), null);
+$check('server root', Trash::recordsAt('/'), null);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

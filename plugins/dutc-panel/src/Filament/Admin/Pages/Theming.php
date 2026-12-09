@@ -15,6 +15,19 @@ class Theming extends SettingsPage
 
     protected static string|BackedEnum|null $navigationIcon = 'tabler-brush';
 
+    /** Root Admins only: the JavaScript runs in every visitor's browser, Root Admins' included. */
+    public static function canAccess(): bool
+    {
+        return (bool) user()?->isRootAdmin();
+    }
+
+    public function save(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        parent::save();
+    }
+
     public function getSubheading(): ?string
     {
         return 'Your own CSS and JavaScript on every page. If something breaks, add ?dutc-safe=1 to the address to load a page without it.';

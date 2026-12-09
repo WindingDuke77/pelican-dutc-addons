@@ -10,6 +10,11 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use WindingDuke77\DutcStatus\Checker;
@@ -17,6 +22,7 @@ use WindingDuke77\DutcStatus\Domains;
 use WindingDuke77\DutcStatus\Filament\Admin\Resources\Users\StatusPagesRelationManager;
 use WindingDuke77\DutcStatus\Http\OwnDomain;
 use WindingDuke77\DutcStatus\Http\StatusController;
+use WindingDuke77\DutcStatus\Jobs\Heartbeat;
 use WindingDuke77\DutcStatus\Models\Page;
 
 class DutcStatusPluginProvider extends ServiceProvider
@@ -66,7 +72,12 @@ class DutcStatusPluginProvider extends ServiceProvider
                 ->name('dutc-status-check')
                 // The lock lapses after 5 minutes, so a killed run cannot stop the checks for long.
                 ->withoutOverlapping(5);
-            $schedule->call(fn () => Domains::recheck())->dailyAt('04:17')->name('dutc-status-domains')->withoutOverlapping();
+            // Two hours, not the default day: a killed recheck must not block the next day's.
+            $schedule->call(fn () => Domains::recheck())->dailyAt('04:17')->name('dutc-status-domains')->withoutOverlapping(120);
         });
+
+        // Another add-on's long job holds the only worker and delays the heartbeat; this lets Judge::jobs tell busy from stopped.
+        Event::listen(JobProcessing::class, fn () => cache()->put(Heartbeat::BUSY, time(), 7200));
+        Event::listen([JobProcessed::class, JobFailed::class, JobExceptionOccurred::class], fn () => cache()->forget(Heartbeat::BUSY));
     }
 }

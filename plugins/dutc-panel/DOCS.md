@@ -45,8 +45,9 @@ Give permissions to admin roles in Admin, Roles.
 
 | Permission | What it allows |
 | --- | --- |
-| `view settings` | Open the Branding, Theming and Single Sign-On pages. |
-| `update settings` | Save those three pages. Without it the fields are read only. |
+| `view settings` | Open the Branding and Single Sign-On pages. |
+| `update settings` | Save those two pages. Without it the fields are read only. |
+| Root Admin only | The Theming page, because its JavaScript runs in every visitor's browser, Root Admins' too. |
 | `dutc_email_template` | The Email Templates page. `update dutc_email_template` also allows Header and footer. |
 | `dutc_email` | The Emails page. The log is read only. |
 
@@ -167,10 +168,11 @@ log.
 
 ## Sign-in protection
 
-- **Lock:** after the set number of wrong passwords for one account within 15 minutes, that account cannot sign in
-  with its password for the set time. Only someone who types the right password sees "Too many failed sign-ins. Try
-  again in X minutes", so the lock does not tell others that the account exists. Wrong passwords are still in the
-  audit log as Failed sign-in. The lock ends by itself after the set time.
+- **Lock:** after the set number of wrong passwords for one account from one IP address within 15 minutes, that
+  account cannot sign in with its password from that address for the set time. Other addresses are not locked, so
+  nobody can lock the owner out by typing wrong passwords elsewhere. Only someone who types the right password sees
+  "Too many failed sign-ins. Try again in X minutes", so the lock does not tell others that the account exists.
+  Wrong passwords are still in the audit log as Failed sign-in. The lock ends by itself after the set time.
 - **New browser e-mail:** when someone signs in with a browser and system (for example "Chrome on Windows") not seen
   on that account in the last 90 days, the user gets an e-mail with the browser, IP address and time. The first
   sign-in on an account sends none. It is a normal panel e-mail, so it shows in the e-mail log, and you can change

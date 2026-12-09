@@ -4,7 +4,7 @@ namespace WindingDuke77\DutcNetwork\Subdomains;
 
 use App\Models\Egg;
 use App\Models\Server;
-use Illuminate\Support\Facades\Schema;
+use WindingDuke77\DutcNetwork\Models\DnsDomain;
 use WindingDuke77\DutcNetwork\Models\GameSubdomain;
 use WindingDuke77\DutcNetwork\Models\SubdomainRule;
 use WindingDuke77\DutcNetwork\Services\Cloudflare;
@@ -199,17 +199,15 @@ final class Records
         $resolve ??= fn (string $host): ?string => ($ip = gethostbyname($host)) !== $host ? $ip : null;
         $usable = fn (?string $ip): bool => filter_var($ip, FILTER_VALIDATE_IP) && !in_array($ip, ['0.0.0.0', '::'], true);
 
+        // Stops at the first public IP, so names after it are never looked up (the admin table asks once per row).
         $ips = [];
         foreach (array_filter($candidates, fn ($c) => filled($c)) as $candidate) {
             $ip = filter_var($candidate, FILTER_VALIDATE_IP) ? $candidate : $resolve(rtrim($candidate, '.'));
+            if ($usable($ip) && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return $ip;
+            }
             if ($usable($ip)) {
                 $ips[] = $ip;
-            }
-        }
-
-        foreach ($ips as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return $ip;
             }
         }
 
@@ -219,7 +217,7 @@ final class Records
     /** @return list<array<string, mixed>> the egg's templates: its own when custom, else its preset's */
     public function templates(Server $server): array
     {
-        $row = Schema::hasTable('dutc_subdomain_rules') ? SubdomainRule::query()->where('egg_id', $server->egg_id)->first() : null;
+        $row = SubdomainRule::query()->where('egg_id', $server->egg_id)->first();
         $templates = array_values((array) ($row?->templates ?? []));
 
         // Custom with nothing saved acts as automatic.
@@ -286,7 +284,8 @@ final class Records
     {
         $subdomain->loadMissing('domain');
         $zone = $subdomain->domain->zone_id;
-        foreach ($this->ours($zone, strtolower(($name ?? $subdomain->name) . '.' . $subdomain->domain->name)) as $record) {
+        $base = strtolower(($name ?? $subdomain->name) . '.' . $subdomain->domain->name);
+        foreach ($this->ours($zone, $base) as $record) {
             app(Cloudflare::class)->delete($zone, $record['id']);
         }
     }
@@ -295,9 +294,42 @@ final class Records
     public function taken(GameSubdomain $subdomain): bool
     {
         $subdomain->loadMissing('domain');
+        if (self::clashes($subdomain->address(), DnsDomain::query()->pluck('name')->all())) {
+            return true;
+        }
         $records = app(Cloudflare::class)->records($subdomain->domain->zone_id, ['name' => $subdomain->address()]);
 
         return collect($records)->contains(fn (array $r) => !in_array($r['comment'] ?? null, self::comments(), true));
+    }
+
+    /**
+     * Whether a subdomain's full name is one of the panel's domains or a parent of one: taking mc.example.com when
+     * mc.example.com is a domain too would put its records over the other domain's subdomains.
+     *
+     * @param  list<string>  $domains
+     */
+    public static function clashes(string $address, array $domains): bool
+    {
+        $address = strtolower($address);
+
+        return collect($domains)->contains(fn (string $domain) => ($domain = strtolower($domain)) === $address || str_ends_with($domain, ".$address"));
+    }
+
+    /**
+     * Whether a record name is this subdomain's: the name itself or any name under it (its SRV records, names an egg
+     * used to ask for), unless it is at or under another subdomain or domain of the panel that sits under this one
+     * (play.mc.example.com is not mc.example.com's when play.mc.example.com or mc.example.com belongs to someone else).
+     *
+     * @param  list<string>  $others  every other subdomain's address and every domain of the panel
+     */
+    public static function isOwnName(string $name, string $base, array $others = []): bool
+    {
+        [$name, $base] = [strtolower($name), strtolower($base)];
+        $under = fn (string $name, string $parent): bool => $name === $parent || str_ends_with($name, ".$parent");
+
+        return $under($name, $base) && !collect($others)->contains(
+            fn (string $other) => ($other = strtolower($other)) !== $base && str_ends_with($other, ".$base") && $under($name, $other)
+        );
     }
 
     /** @return array<string, string> what each placeholder stands for, for this subdomain */
@@ -335,15 +367,16 @@ final class Records
         return $allocation ? self::pickAddress([$allocation->ip, $allocation->ip_alias, $server->node->fqdn]) : null;
     }
 
-    /** @return list<array<string, mixed>> our records named $base or ending in .$base */
+    /** @return list<array<string, mixed>> our records that are this subdomain's own (see isOwnName) */
     private function ours(string $zone, string $base): array
     {
+        $others = GameSubdomain::query()->with('domain')->get()->map(fn (GameSubdomain $s) => $s->address())
+            ->merge(DnsDomain::query()->pluck('name'))->all();
         $found = [];
         foreach (self::comments() as $comment) {
-            // Cloudflare filters by comment and name ending; the check below also stops "xplay" matching "play".
+            // Cloudflare filters by comment and name ending; isOwnName then leaves out other subdomains' and domains'.
             foreach (app(Cloudflare::class)->records($zone, ['comment.exact' => $comment, 'name.endswith' => $base]) as $record) {
-                $name = strtolower($record['name'] ?? '');
-                if (($record['comment'] ?? null) === $comment && ($name === $base || str_ends_with($name, ".$base"))) {
+                if (($record['comment'] ?? null) === $comment && self::isOwnName((string) ($record['name'] ?? ''), $base, $others)) {
                     $found[$record['id']] = $record;
                 }
             }

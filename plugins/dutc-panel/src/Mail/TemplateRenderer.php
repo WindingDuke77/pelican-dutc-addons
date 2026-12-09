@@ -29,7 +29,7 @@ final class TemplateRenderer
         $fill = fn (string $text, bool $escape): string => (string) preg_replace_callback(
             '/\{\{\s*([a-z_]+)\s*\}\}/',
             fn (array $m): string => $m[1] !== 'button' && array_key_exists($m[1], $values)
-                ? ($escape ? e($values[$m[1]]) : $values[$m[1]])
+                ? ($escape ? self::escape($values[$m[1]]) : $values[$m[1]])
                 : $m[0],
             $text,
         );
@@ -55,5 +55,11 @@ final class TemplateRenderer
         ])));
 
         return ['subject' => $fill($subject, false), 'html' => $html, 'text' => $text];
+    }
+
+    /** A value as plain text in Markdown: no HTML, and no link, image or emphasis made from [ ] ( ) ! * _ ` or \. */
+    public static function escape(string $value): string
+    {
+        return (string) preg_replace('/([\\\\`*_\[\]()!])/', '\\\\$1', e($value));
     }
 }

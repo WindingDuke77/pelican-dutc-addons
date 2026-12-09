@@ -4,6 +4,7 @@ namespace WindingDuke77\DutcStatus;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use WindingDuke77\DutcStatus\Jobs\Heartbeat;
 use WindingDuke77\DutcStatus\Jobs\SendAlerts;
 use WindingDuke77\DutcStatus\Models\Item;
 use WindingDuke77\DutcStatus\Models\Page;
@@ -31,7 +32,8 @@ final class Alerts
         }
         $items = Item::query()->with('page.user')->whereKey($rows->pluck('item_id')->unique()->all())->get()->keyBy('id');
         // Without a working queue, the alert that the queue is down could never be sent, so then they go straight away.
-        $queued = Item::query()->where('page_id', Page::main()->id)->where('kind', 'jobs')->value('state') !== 'down';
+        // So too while a job holds the worker: it may be another add-on's that runs for an hour.
+        $queued = Item::query()->where('page_id', Page::main()->id)->where('kind', 'jobs')->value('state') !== 'down' && !cache()->has(Heartbeat::BUSY);
         foreach ($rows->groupBy(fn (object $row) => $items[$row->item_id]->page_id ?? 0) as $rows) {
             self::page($items[$rows->first()->item_id]->page ?? null, $rows, $items, $now, $queued);
         }

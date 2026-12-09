@@ -103,13 +103,14 @@ class LoginGuard
         return "$browser on $system";
     }
 
+    // Per account and address: wrong passwords from one address cannot lock the owner out from another.
     private static function failKey(mixed $id): string
     {
-        return "dutc-panel.login-fails.$id";
+        return "dutc-panel.login-fails.$id." . request()->ip();
     }
 
     private static function lockKey(mixed $id): string
     {
-        return "dutc-panel.login-locked.$id";
+        return "dutc-panel.login-locked.$id." . request()->ip();
     }
 }

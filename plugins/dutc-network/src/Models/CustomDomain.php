@@ -7,6 +7,7 @@ use App\Models\Server;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use WindingDuke77\DutcNetwork\Services\Ports;
 
 /**
@@ -20,6 +21,8 @@ use WindingDuke77\DutcNetwork\Services\Ports;
  * @property int $port
  * @property bool $dns_ok
  * @property Carbon|null $dns_checked_at
+ * @property string|null $token
+ * @property Carbon|null $verified_at
  * @property-read Gateway $gateway
  * @property-read Server $server
  */
@@ -27,11 +30,19 @@ class CustomDomain extends Model
 {
     protected $table = 'dutc_network_domains';
 
+    /** The TXT record that proves the domain is the owner's goes at this name in front of it. */
+    public const TXT = '_dutc-domain';
+
     protected $fillable = ['domain', 'gateway_id', 'server_id', 'port'];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $domain) => $domain->token ??= Str::random(32));
+    }
 
     protected function casts(): array
     {
-        return ['server_id' => 'integer', 'gateway_id' => 'integer', 'port' => 'integer', 'dns_ok' => 'boolean', 'dns_checked_at' => 'datetime'];
+        return ['server_id' => 'integer', 'gateway_id' => 'integer', 'port' => 'integer', 'dns_ok' => 'boolean', 'dns_checked_at' => 'datetime', 'verified_at' => 'datetime'];
     }
 
     public function gateway(): BelongsTo
@@ -66,13 +77,30 @@ class CustomDomain extends Model
             ->firstWhere('port', $this->port);
     }
 
-    /** Whether the domain resolves to (one of) the gateway's addresses; saved for the status column and the push. */
+    /**
+     * Whether the domain resolves to (one of) the gateway's addresses and is proven the owner's; saved for the status
+     * column and the push. The TXT record is needed once, so nobody can take a name they do not control, such as
+     * one still pointing at the gateway after its server was deleted.
+     */
     public function checkDns(): bool
     {
-        $ok = (bool) array_intersect(self::resolve($this->domain), self::resolve($this->gateway->address));
-        $this->forceFill(['dns_ok' => $ok, 'dns_checked_at' => now()])->saveQuietly();
+        $verified = $this->verified_at !== null || self::proves(self::texts(self::TXT . ".$this->domain"), (string) $this->token);
+        $ok = $verified && array_intersect(self::resolve($this->domain), self::resolve($this->gateway->address));
+        $this->forceFill(['dns_ok' => $ok, 'dns_checked_at' => now(), 'verified_at' => $this->verified_at ?? ($verified ? now() : null)])->saveQuietly();
 
         return $ok;
+    }
+
+    /** @param  list<string>  $texts  the TXT values at _dutc-domain.<domain> */
+    public static function proves(array $texts, string $token): bool
+    {
+        return $token !== '' && collect($texts)->contains(fn (string $text) => hash_equals($token, trim($text)));
+    }
+
+    /** @return list<string> the TXT values at a name; PHP joins a long value's parts */
+    private static function texts(string $host): array
+    {
+        return array_map(fn (array $record): string => (string) ($record['txt'] ?? ''), @dns_get_record($host, DNS_TXT) ?: []);
     }
 
     /** @return string[] */

@@ -57,7 +57,7 @@ The add-on adds four permission groups. Each has `viewList`, `view`, `create`, `
 | `update node` and `update egg` | The Tags page. Both are needed. |
 | `create server` | Create server on a package, and the Clone button. |
 | `update settings` | The on and off button on the Egg Switching page. |
-| `create user`, `create node` and `create server` | The Migrator page. All three are needed. |
+| Root Admin only | The Migrator page, because an import can make Root Admins and add eggs. |
 
 ## Egg Catalog
 

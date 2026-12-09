@@ -48,9 +48,8 @@ class Migrator extends Page implements HasSchemas
 
     public static function canAccess(): bool
     {
-        $user = user();
-
-        return (bool) ($user?->can('create user') && $user->can('create node') && $user->can('create server'));
+        // Root Admins only: an import file can make Root Admins and add eggs with any install script.
+        return (bool) user()?->isRootAdmin();
     }
 
     public function getSubheading(): ?string

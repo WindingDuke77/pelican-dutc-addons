@@ -81,8 +81,13 @@ Good to know:
 
 - The trash is the `.dutc-trash` folder in the server folder. It is kept out of the file list and the folder tree.
 - The trash counts towards the server's disk limit. Backups leave it out.
-- When a server has used 90% or more of a set disk limit, deleting skips the trash. The question then reads "Delete
-  for good" and warns that it cannot be undone.
+- When a server has used 90% or more of a set disk limit, deleting skips the trash. The box then offers only Delete
+  for good and warns that it cannot be undone. If the disk fills up while the box is open, Move to trash deletes
+  nothing and says so. Delete again to get the Delete for good box.
+- Files deleted together go to the trash in one step and share a folder inside `.dutc-trash`. Each still has its own
+  row on the Trash page.
+- Deleting a single file inside `.dutc-trash` by hand (for example from a folder in the trash) keeps the rest of
+  that item listed. Deleting a whole item there removes its row too.
 - Stars and saved Git sources for a deleted file or folder are removed with it.
 
 ## Git
@@ -120,7 +125,8 @@ The search looks in the folder you are in and the folders below it, up to 8 leve
 
 | Message | What to do |
 |---|---|
-| "Could not move that to the trash" | The message names the file it stopped at and the reason. Fix that, then try again. |
+| "Could not move that to the trash" | The message gives the reason and how many went to the trash before it stopped (those are on the Trash page). Fix that, then try again. |
+| "Nothing was deleted", "The server ran low on disk space while the box was open" | Delete again. The box now offers Delete for good. |
 | "That path is too long for the trash." | Rename a folder above it to something shorter first. |
 | "The folder it was in ... no longer exists." | Create that folder again, then restore. |
 | "Something called ... is already in ..." | Rename or move the file that has the same name, then restore. |
@@ -137,6 +143,8 @@ The search looks in the folder you are in and the folders below it, up to 8 leve
 
 - Git downloads the repository's archive: no history, no submodules and no private repositories.
 - Files deleted over SFTP skip the trash.
+- Wings moves a batch of files in parallel. If it fails part way, the ones already moved are listed on the Trash page,
+  but their stars and the audit log entry are not updated.
 - The size on the Trash button counts single files. A folder in the trash shows as "Folder" and is not counted.
 - The Hidden files choice is per browser, not per user.
 - The folder tree goes nine folders deep.

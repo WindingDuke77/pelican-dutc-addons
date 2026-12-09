@@ -99,9 +99,13 @@ installing, suspended or moving. Owners can use it, and subusers with the `dutc_
    live map or a web panel. The gateway adds HTTPS in front of it.
 4. Save, then create the record in the "DNS record to create" column at your DNS host. It is an A record when the
    gateway address is an IPv4 address, AAAA for IPv6, and CNAME for a hostname.
-5. The domain goes live within ten minutes of the record showing up. Press Check DNS to check at once.
+5. Also create the TXT record in the "TXT record to create" column: its name is `_dutc-domain.` in front of your
+   domain, for example `_dutc-domain.play.example.com`, and its value is the domain's own code. It proves the domain
+   is yours, so nobody else can take it on the panel. It is needed once: after it is seen you may remove it.
+6. The domain goes live within ten minutes of both records showing up. Press Check DNS to check at once.
 
-The Status column shows Live, Waiting for DNS, Port missing or Gateway not updated. Port missing means the port is
+The Status column shows Live, Waiting for DNS, Port missing or Gateway not updated. Waiting for DNS says when the
+TXT record has not been seen yet. Domains that were live before 2.0.0 count as proven and need no TXT record. Port missing means the port is
 no longer on the server: edit the domain and pick another. Edit changes only the port. To change the domain or the
 gateway, delete it and add it again. The domain is stored with a port number, so it follows the server to a new node
 or IP while the server keeps that port.
@@ -137,6 +141,8 @@ exists and the server's limit is above 0 (or it already has a subdomain), and no
 
 1. Press the add button (its tooltip is "Add a subdomain"). It is off when the server has all it may have.
 2. Type a name, for example `play`: letters, digits and hyphens, up to 63, not starting or ending with a hyphen.
+   A name whose full address is another of the panel's domains, or a parent of one, is refused ("is already used in
+   DNS"). For example, with domains `example.com` and `mc.example.com`, the name `mc` on `example.com` is refused.
 3. Pick the Domain if there is more than one, then save.
 
 The panel creates the egg's DNS records on Cloudflare, DNS only (not proxied). DNS changes can take a few minutes to
@@ -200,12 +206,12 @@ Afterwards the Subdomains plugin has none left and can be uninstalled.
 | What you see | What to do |
 | --- | --- |
 | "Could not reach the Caddy admin API" or "Caddy answered" | Check the admin API address and the header. The full error is under Last push. |
-| "Waiting for DNS for" a domain | Create the record shown, then wait up to ten minutes or press Check DNS. |
+| "Waiting for DNS for" a domain | Create the records shown (the address record and the TXT record), then wait up to ten minutes or press Check DNS. |
 | "The gateway could not be updated" | The domain is saved. An admin can see the reason in Admin, Central Gateways. |
 | "That name belongs to the panel itself." | The name is the panel's, a gateway's or a node's own address. Use another. |
 | "The Cloudflare token cannot see a zone for" a domain | Add the domain to Cloudflare, or give the token Zone Read on it. |
 | "Cloudflare:" and a message | Cloudflare refused the request or gave no answer. The text is Cloudflare's own reason. |
-| "That name is reserved.", "is already taken." or "is already used in DNS." | Pick another name. The last one means the zone has a record this add-on did not make. |
+| "That name is reserved.", "is already taken." or "is already used in DNS." | Pick another name. The last one means the zone has a record this add-on did not make, or the name is another of the panel's domains. |
 | A warning that a record "was left out" | The server has no value for a placeholder, or the value is not valid. Fix the egg's records. |
 | A warning that a record "was left as it is" | Another record has that name. To replace it, remove it on Cloudflare, then press Write records again. |
 | "This server has no port yet, so its records were not made." | Give the server a primary port, then press Write records again. |
@@ -218,3 +224,9 @@ Afterwards the Subdomains plugin has none left and can be uninstalled.
 - The first visits to a new custom domain can fail for a few seconds while Caddy gets its certificate.
 - International domain names must be entered in their `xn--` form.
 - A record that already exists in the zone and was not made by this add-on is never changed or removed.
+- A subdomain's records are its own name and the names under it (such as `_minecraft._tcp.play.example.com`), except
+  names at or under another subdomain or domain of the panel. Those are never changed or removed by this subdomain.
+- A custom domain is proven once. If its owner later loses the domain, the panel keeps serving it until the server
+  owner deletes it. Someone who adds a domain first holds it on the panel until they delete it, even unproven: an
+  admin can delete it on that server's Custom Domains page.
+- The TXT record is looked up with the server's own resolver, which can remember an early "no such name" for a while.
