@@ -12,6 +12,8 @@ use App\Models\Server;
 use App\Repositories\Daemon\DaemonFileRepository;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Support\Enums\IconSize;
+use Filament\Support\Enums\Size;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -61,6 +63,12 @@ class DutcListFiles extends ListFiles
             $this->sendDeletesToTrash($table, $server);
         }
         $this->useFileToolbar($table, $server);
+
+        // Row buttons: pen, bin, then the menu. Filament's menu icon is a small filled one whose dots blur at this
+        // size, so it gets an outlined one the size of the pen and bin.
+        [$menus, $buttons] = collect($table->getRecordActions())->partition(fn ($action) => $action instanceof ActionGroup);
+        $menus->each(fn (ActionGroup $menu) => $menu->icon(TablerIcon::DotsVertical)->iconSize(IconSize::ExtraLarge)->size(Size::Small));
+        $table->recordActions([...$buttons->values(), ...$menus->values()]);
 
         return $table;
     }
@@ -130,22 +138,28 @@ class DutcListFiles extends ListFiles
         $full = fn (): bool => $this->diskNearlyFull($server);
         $description = fn (): string => $full()
             ? 'This server has used most of its disk space, so this is deleted for good to free space instead of going to the trash. This cannot be undone.'
-            : 'It stays in the trash for ' . Trash::days() . ' days, so you can restore it. After that it is deleted for good.';
+            : 'It stays in the trash for ' . Trash::days() . ' days, so you can restore it. After that it is deleted for good. Delete for good skips the trash and cannot be undone.';
         $submit = fn (): string => $full() ? 'Delete for good' : 'Move to trash';
+        // A second button that submits the same dialog, skipping the trash.
+        $forGood = fn (Action $action): array => $full() ? [] : [
+            $action->makeModalSubmitAction('dutcDeleteForGood', arguments: ['forGood' => true])->label('Delete for good')->color('danger'),
+        ];
 
         $table->getAction('delete')
             ?->modalHeading(fn (File $file) => $full() ? "Delete {$file->name} for good?" : "Move {$file->name} to the trash?")
             ->modalDescription($description)
             ->modalSubmitActionLabel($submit)
+            ->extraModalFooterActions($forGood)
             ->successNotification(null)
-            ->action(fn (File $file) => $this->trash($server, [$file]));
+            ->action(fn (File $file, array $arguments) => $this->trash($server, [$file], (bool) ($arguments['forGood'] ?? false)));
 
         $table->getBulkAction('fm_delete')
             ?->modalHeading(fn () => $full() ? 'Delete the selected files for good?' : 'Move the selected files to the trash?')
             ->modalDescription($description)
             ->modalSubmitActionLabel($submit)
+            ->extraModalFooterActions($forGood)
             ->successNotification(null)
-            ->action(fn (Collection $files) => $this->trash($server, $files->all()));
+            ->action(fn (Collection $files, array $arguments) => $this->trash($server, $files->all(), (bool) ($arguments['forGood'] ?? false)));
 
         // Pelican lists everything Wings returns; the trash folder is dropped here (not only hidden with CSS),
         // so browsers without :has() cannot see it or delete it for good by mistake.
@@ -164,7 +178,7 @@ class DutcListFiles extends ListFiles
     }
 
     /** @param array<File> $files */
-    private function trash(Server $server, array $files): void
+    private function trash(Server $server, array $files, bool $chosen = false): void
     {
         abort_unless(user()?->can(SubuserPermission::FileDelete, $server), 403);
 
@@ -175,7 +189,8 @@ class DutcListFiles extends ListFiles
         $moved = 0;
         $failure = null;
         $trash = app(Trash::class);
-        $forGood = $this->diskNearlyFull($server);
+        $diskFull = $this->diskNearlyFull($server);
+        $forGood = $chosen || $diskFull;
         $daemon = (new DaemonFileRepository())->setServer($server);
         foreach ($files as $file) {
             try {
@@ -217,7 +232,7 @@ class DutcListFiles extends ListFiles
 
         Notification::make()
             ->title($moved === 1 ? "Moved {$names[0]} to the trash" : ($moved ? "Moved {$moved} items to the trash" : 'Deleted for good'))
-            ->body($failure ?? ($forGood ? 'The server is nearly out of disk space, so the trash was skipped.' : null))
+            ->body($failure ?? ($diskFull ? 'The server is nearly out of disk space, so the trash was skipped.' : null))
             ->status($failure ? 'warning' : 'success')
             ->send();
 
