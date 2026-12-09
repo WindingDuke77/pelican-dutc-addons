@@ -12,6 +12,8 @@ Full guide: [DOCS.md](DOCS.md).
 - **Change version**: reinstall with another Minecraft edition or version, from Server Details or Server Options. With
   DUTC Admin's Egg Switching, owners can also move between the eggs in a group.
 - **Favourite servers**: a star on each server, favourites first in the list.
+- **Server list tab**: each user picks whether My Servers, Others' Servers or All Servers opens first, under
+  Customization on their profile.
 - **Kill** always on the console, not only while a server is stopping.
 - **Boxes** above the backup and subuser lists (storage used, subusers without 2FA, recent changes), 2FA and Last
   active columns on subusers, and the audit log grouped by day.

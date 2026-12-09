@@ -12,6 +12,8 @@ return [
     'backup_explorer' => (bool) env('DUTC_SERVERS_BACKUP_EXPLORER', true),
     // Tell a server's owner, in the panel and by email, when it stops without anybody stopping it.
     'crash_alerts' => (bool) env('DUTC_SERVERS_CRASH_ALERTS', true),
+    // Each user picks, on their profile, which server list tab (My, Others', All) opens first.
+    'list_tab' => (bool) env('DUTC_SERVERS_LIST_TAB', true),
     // Extras that use another add-on or plugin, only while that one is enabled too.
     'domains' => (bool) env('DUTC_SERVERS_DOMAINS', true),          // DUTC Network
     'players' => (bool) env('DUTC_SERVERS_PLAYERS', true),          // Player Counter

@@ -30,6 +30,7 @@ class DutcServersPlugin implements HasPluginSettings, Plugin
         'reduced_logging' => ['DUTC_SERVERS_REDUCED_LOGGING', 'reduced_logging'],
         'backup_explorer' => ['DUTC_SERVERS_BACKUP_EXPLORER', 'backup_explorer'],
         'crash_alerts' => ['DUTC_SERVERS_CRASH_ALERTS', 'crash_alerts'],
+        'list_tab' => ['DUTC_SERVERS_LIST_TAB', 'list_tab'],
         'splitter' => ['DUTC_SPLITTER_ENABLED', 'splitter.enabled'],
         'domains' => ['DUTC_SERVERS_DOMAINS', 'domains'],
         'players' => ['DUTC_SERVERS_PLAYERS', 'players'],
@@ -80,6 +81,8 @@ class DutcServersPlugin implements HasPluginSettings, Plugin
                     Toggle::make('backup_explorer')->label('Backup Explorer'),
                     Toggle::make('crash_alerts')->label('Crash alerts')
                         ->helperText("Tells a server's owner, in the panel and by email, when it stops without anybody stopping it."),
+                    Toggle::make('list_tab')->label('Users pick the server list tab that opens first')
+                        ->helperText("On each user's profile, under Customization: My Servers, Others' Servers or All Servers."),
                     Toggle::make('splitter')->label('Server Splitter')
                         ->helperText('Limits and eggs are set in Admin, Server Splitter.'),
                     TextInput::make('explorer_max_entries')->label('Backup Explorer: most files a backup may list')
