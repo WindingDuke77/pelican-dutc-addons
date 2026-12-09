@@ -35,10 +35,10 @@ class CrashWatch
         foreach (Server::query()->with(['node', 'transfer'])->get()->groupBy('node_id') as $servers) {
             $states = $this->ask($servers->first()->node);
             foreach ($servers as $server) {
-                $state = $states === null ? null : ($states[$server->uuid] ?? null);
-                [$seen[$server->id], $stoppedAt] = self::judge($last[$server->id] ?? null, $state, $server->isInConflictState(), $now);
-                if ($stoppedAt !== null) {
-                    $this->alert($server, $stoppedAt);
+                $entry = $states === null ? null : ($states[$server->uuid] ?? null);
+                [$seen[$server->id], $event] = self::judge($last[$server->id] ?? null, $entry['state'] ?? null, $server->isInConflictState(), $now, $entry['uptime'] ?? null);
+                if ($event !== null) {
+                    $this->alert($server, $event['at'], $event['restarted']);
                 }
             }
         }
@@ -48,28 +48,40 @@ class CrashWatch
     }
 
     /**
-     * One server, one round. $state is what Wings says now, null when its node did not answer or does not list it.
-     * $busy is suspended, installing, restoring, moving or on a node under maintenance.
+     * One server, one round. $state and $uptime (milliseconds) are what Wings says now, null when its node did not
+     * answer or does not list it. $busy is suspended, installing, restoring, moving or on a node under maintenance.
      *
-     * @param  ?array{state: ?string, stopped: ?int}  $last  what the previous round kept
-     * @return array{0: array{state: ?string, stopped: ?int}, 1: ?int} what to keep, and the time of a stop that is
-     *                                                                   now ready to check against the activity log
+     * @param  ?array{state: ?string, uptime?: ?int, stopped: ?int, restarted?: bool}  $last  what the previous round kept
+     * @return array{0: array{state: ?string, uptime: ?int, stopped: ?int, restarted: bool}, 1: ?array{at: int, restarted: bool}}
+     *                                                                   what to keep, and a stop or restart that is now
+     *                                                                   ready to check against the activity log
      */
-    public static function judge(?array $last, ?string $state, bool $busy, int $now): array
+    public static function judge(?array $last, ?string $state, bool $busy, int $now, ?int $uptime = null): array
     {
         $stopped = $last['stopped'] ?? null;
+        $restarted = (bool) ($last['restarted'] ?? false);
+        $wasRunning = ($last['state'] ?? null) === 'running';
+
         if ($busy) {
             $stopped = null;
-        } elseif ($state !== null && ($last['state'] ?? null) === 'running' && in_array($state, ['offline', 'exited'], true)) {
-            $stopped = $now;
+        } elseif ($stopped === null && $state !== null && $wasRunning) {
+            if (in_array($state, ['offline', 'exited'], true)) {
+                [$stopped, $restarted] = [$now, false];
+            } elseif (in_array($state, ['starting', 'running'], true) && $uptime !== null && isset($last['uptime']) && $uptime < $last['uptime']) {
+                // Running at both checks but started again in between: Wings restarts a crashed server by itself.
+                [$stopped, $restarted] = [$now, true];
+            }
         }
 
         $ready = $stopped !== null && $now - $stopped >= self::SETTLE;
 
-        return [['state' => $state, 'stopped' => $ready ? null : $stopped], $ready ? $stopped : null];
+        return [
+            ['state' => $state, 'uptime' => $uptime, 'stopped' => $ready ? null : $stopped, 'restarted' => !$ready && $stopped !== null && $restarted],
+            $ready ? ['at' => $stopped, 'restarted' => $restarted] : null,
+        ];
     }
 
-    private function alert(Server $server, int $stoppedAt): void
+    private function alert(Server $server, int $stoppedAt, bool $restarted = false): void
     {
         $stoppedByHand = $server->activity()
             ->where(fn ($query) => $query->where('event', 'like', 'server:power.%')->orWhere('event', 'server:console.command'))
@@ -85,13 +97,13 @@ class CrashWatch
         }
 
         try {
-            $server->user->notify(new ServerStopped($server));
+            $server->user->notify(new ServerStopped($server, $restarted));
         } catch (Throwable $exception) {
             report($exception);
         }
     }
 
-    /** @return ?array<string, string> each server's state by uuid, or null when the node did not answer */
+    /** @return ?array<string, array{state: string, uptime: ?int}> each server's state and uptime by uuid, or null when the node did not answer */
     private function ask(Node $node): ?array
     {
         if ($node->isUnderMaintenance()) {
@@ -106,7 +118,8 @@ class CrashWatch
 
         $states = [];
         foreach ($list as $entry) {
-            $states[$entry['configuration']['uuid'] ?? ''] = (string) ($entry['state'] ?? '');
+            $uptime = $entry['utilization']['uptime'] ?? null;
+            $states[$entry['configuration']['uuid'] ?? ''] = ['state' => (string) ($entry['state'] ?? ''), 'uptime' => is_numeric($uptime) ? (int) $uptime : null];
         }
 
         return $states;

@@ -70,6 +70,7 @@ folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash, S
 
 1. Delete a file or folder in the file manager, or select several and delete them.
 2. Confirm with Move to trash. The files stay in the trash for the set number of days, then are deleted for good.
+   To skip the trash, press Delete for good in the same box instead. That cannot be undone.
 3. To get one back, click Trash in the toolbar, then Restore on its row. It goes back to where it was.
 
 The Trash page lists Name, Was in, Size, Deleted and Gone for good. Delete for good removes one item now. Empty trash

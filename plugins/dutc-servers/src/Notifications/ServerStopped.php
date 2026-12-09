@@ -17,7 +17,8 @@ class ServerStopped extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Server $server) {}
+    /** $restarted: the node started it again by itself after the crash. */
+    public function __construct(public Server $server, public bool $restarted = false) {}
 
     /** @return string[] */
     public function via(): array
@@ -29,8 +30,8 @@ class ServerStopped extends Notification implements ShouldQueue
     public function toDatabase(User $notifiable): array
     {
         return PanelNotification::make()
-            ->title("{$this->server->name} stopped on its own")
-            ->body('It may have crashed. Check its console.')
+            ->title($this->title())
+            ->body($this->restarted ? 'The node started it again. Check its console for what happened.' : 'It may have crashed. Check its console.')
             ->danger()
             ->actions([Action::make('open')->label('Open console')->url($this->url())])
             ->getDatabaseMessage();
@@ -39,11 +40,18 @@ class ServerStopped extends Notification implements ShouldQueue
     public function toMail(User $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->subject("{$this->server->name} stopped on its own")
+            ->subject($this->title())
             ->greeting("Hello {$notifiable->username},")
-            ->line("Your server {$this->server->name} stopped, and nobody pressed Stop or Kill. It may have crashed.")
+            ->line($this->restarted
+                ? "Your server {$this->server->name} crashed or stopped by itself, and the node started it again. Nobody pressed Start, Stop or Restart."
+                : "Your server {$this->server->name} stopped, and nobody pressed Stop or Kill. It may have crashed.")
             ->action('Open console', $this->url())
             ->line('You can turn these emails off for this server on its Server Details page.');
+    }
+
+    private function title(): string
+    {
+        return $this->restarted ? "{$this->server->name} crashed and was restarted" : "{$this->server->name} stopped on its own";
     }
 
     private function url(): string
