@@ -14,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
 use WindingDuke77\DutcServers\Backups\BackupFiles;
 use WindingDuke77\DutcServers\CrashWatch;
+use WindingDuke77\DutcServers\ListTab;
 use WindingDuke77\DutcServers\Filament\Server\Pages\BackupExplorer;
 use WindingDuke77\DutcServers\Splitter;
 
@@ -40,6 +41,10 @@ class DutcServersPluginProvider extends ServiceProvider
                 'activity.server.backup.explore-restore' => 'Restored <b>:path</b> from the <b>:name</b> backup into <b>:to</b>',
             ], 'en');
         });
+
+        if (config('dutc-servers.list_tab')) {
+            ListTab::register();
+        }
 
         if (config('dutc-servers.crash_alerts')) {
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

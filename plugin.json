@@ -2,7 +2,7 @@
     "id": "dutc-servers",
     "name": "DUTC Servers",
     "author": "WindingDuke77",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "description": "Server pages: Server Details with a version switcher, favourite servers, an always-visible Kill, backup and subuser overviews, crash alerts, Server Splitter and Backup Explorer",
     "category": "plugin",
     "url": "https://pelican.dev/plugins/dutc-servers",

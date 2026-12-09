@@ -33,6 +33,7 @@ Saving shows "Settings saved".
 | Reduced logging per subuser | `DUTC_SERVERS_REDUCED_LOGGING` | On | Shows the Reduced logging switch on the subuser list. |
 | Backup Explorer | `DUTC_SERVERS_BACKUP_EXPLORER` | On | Lets users browse and restore from backups. |
 | Crash alerts | `DUTC_SERVERS_CRASH_ALERTS` | On | Tells a server's owner when it stops on its own. See Crash alerts. |
+| Users pick the server list tab that opens first | `DUTC_SERVERS_LIST_TAB` | On | A choice on each user's profile, under Customization. See Server list tab. |
 | Server Splitter | `DUTC_SPLITTER_ENABLED` | Off | Turns splitting on. Same switch as "Allow splitting" below. |
 | Backup Explorer: most files a backup may list | `DUTC_EXPLORER_MAX_ENTRIES` | 100000 | From 1000 to 1000000. Bigger backups are not listed. |
 | Primary domain as the address on Server Details | `DUTC_SERVERS_DOMAINS` | On | Needs DUTC Network enabled. |
@@ -135,6 +136,16 @@ version. The change is written to the audit log. The editions offered depend on 
 Each user has their own favourites. The star is on the DUTC Theme's server cards and in its server sidebar. Click the
 star beside a server's name to add it ("Add to favourites"). The server list reloads with your favourites first, then
 the other servers. Click the star again to remove it ("Remove from favourites").
+
+## Server list tab
+
+When a user can see servers they do not own, Pelican's server list has three tabs: My Servers, Others' Servers and All
+Servers, and it always opens on My Servers. With this setting on, each user picks the tab that opens first on their
+profile: Customization, Dashboard, "Server list opens on". It is saved as soon as they click, without Save changes.
+
+- A link with `?tab=` in it still opens that tab.
+- If the chosen tab is not there (the user no longer sees anyone else's servers), the list opens as usual.
+- Picking My Servers removes the user's choice. Deleting a user removes it too.
 
 ## Kill
 
