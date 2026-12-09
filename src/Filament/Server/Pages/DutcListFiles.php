@@ -9,7 +9,6 @@ use App\Facades\Activity;
 use App\Filament\Server\Resources\Files\Pages\ListFiles;
 use App\Models\File;
 use App\Models\Server;
-use App\Repositories\Daemon\DaemonFileRepository;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Support\Enums\IconSize;
@@ -139,27 +138,30 @@ class DutcListFiles extends ListFiles
         $description = fn (): string => $full()
             ? 'This server has used most of its disk space, so this is deleted for good to free space instead of going to the trash. This cannot be undone.'
             : 'It stays in the trash for ' . Trash::days() . ' days, so you can restore it. After that it is deleted for good. Delete for good skips the trash and cannot be undone.';
-        $submit = fn (): string => $full() ? 'Delete for good' : 'Move to trash';
-        // A second button that submits the same dialog, skipping the trash.
-        $forGood = fn (Action $action): array => $full() ? [] : [
-            $action->makeModalSubmitAction('dutcDeleteForGood', arguments: ['forGood' => true])->label('Delete for good')->color('danger'),
+        // The plain submit always means Move to trash; deleting for good happens only from the button that says so and
+        // sends forGood. When the disk is nearly full that button is the only one, and full tells trash() why.
+        $submit = fn (): ?bool => $full() ? false : null;
+        $forGood = fn (Action $action): array => [
+            $action->makeModalSubmitAction('dutcDeleteForGood', arguments: ['forGood' => true, 'full' => $full()])->label('Delete for good')->color('danger'),
         ];
 
         $table->getAction('delete')
             ?->modalHeading(fn (File $file) => $full() ? "Delete {$file->name} for good?" : "Move {$file->name} to the trash?")
             ->modalDescription($description)
-            ->modalSubmitActionLabel($submit)
+            ->modalSubmitActionLabel('Move to trash')
+            ->modalSubmitAction($submit)
             ->extraModalFooterActions($forGood)
             ->successNotification(null)
-            ->action(fn (File $file, array $arguments) => $this->trash($server, [$file], (bool) ($arguments['forGood'] ?? false)));
+            ->action(fn (File $file, array $arguments) => $this->trash($server, [$file], $arguments));
 
         $table->getBulkAction('fm_delete')
             ?->modalHeading(fn () => $full() ? 'Delete the selected files for good?' : 'Move the selected files to the trash?')
             ->modalDescription($description)
-            ->modalSubmitActionLabel($submit)
+            ->modalSubmitActionLabel('Move to trash')
+            ->modalSubmitAction($submit)
             ->extraModalFooterActions($forGood)
             ->successNotification(null)
-            ->action(fn (Collection $files, array $arguments) => $this->trash($server, $files->all(), (bool) ($arguments['forGood'] ?? false)));
+            ->action(fn (Collection $files, array $arguments) => $this->trash($server, $files->all(), $arguments));
 
         // Pelican lists everything Wings returns; the trash folder is dropped here (not only hidden with CSS),
         // so browsers without :has() cannot see it or delete it for good by mistake.
@@ -177,38 +179,42 @@ class DutcListFiles extends ListFiles
         return $limit > 0 && R::Disk->getResourceAmount($server) >= $limit * 0.9;
     }
 
-    /** @param array<File> $files */
-    private function trash(Server $server, array $files, bool $chosen = false): void
+    /**
+     * @param  array<File>  $files
+     * @param  array{forGood?: bool, full?: bool}  $arguments  from the dialog button that was pressed
+     */
+    private function trash(Server $server, array $files, array $arguments = []): void
     {
         abort_unless(user()?->can(SubuserPermission::FileDelete, $server), 403);
 
-        $this->deselectAllTableRecords();
+        $forGood = (bool) ($arguments['forGood'] ?? false);
 
-        // One at a time, so whatever was moved before a failure is still logged and cleaned up below.
-        $names = [];
-        $moved = 0;
-        $failure = null;
-        $trash = app(Trash::class);
-        $diskFull = $this->diskNearlyFull($server);
-        $forGood = $chosen || $diskFull;
-        $daemon = (new DaemonFileRepository())->setServer($server);
-        foreach ($files as $file) {
-            try {
-                if ($forGood) {
-                    $daemon->deleteFiles($this->path, [$file->name]);
-                } else {
-                    $moved += $trash->moveToTrash($server, $this->path, [$file], user());
-                }
-                $names[] = $file->name;
-            } catch (Throwable $exception) {
-                report($exception);
-                $failure = "Stopped at {$file->name}: " . $exception->getMessage();
-                break;
-            }
+        // The dialog said Move to trash; deleting for good because the disk filled up since would be a nasty surprise.
+        if (!$forGood && $this->diskNearlyFull($server)) {
+            Notification::make()
+                ->title('Nothing was deleted')
+                ->body('The server ran low on disk space while the box was open, so the trash is skipped now. Delete again and the box offers Delete for good.')
+                ->warning()
+                ->send();
+
+            return;
         }
 
-        if (!$names) {
-            Notification::make()->title('Could not move that to the trash')->body($failure)->danger()->send();
+        $this->deselectAllTableRecords();
+
+        // One batch: all of it goes, or the message says what happened.
+        $names = array_map(fn (File $file) => $file->name, $files);
+        $trash = app(Trash::class);
+        $moved = 0;
+        try {
+            if ($forGood) {
+                $trash->deleteForGood($server, $this->path, $names);
+            } else {
+                $moved = $trash->moveToTrash($server, $this->path, $files, user());
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+            Notification::make()->title($forGood ? 'Could not delete that' : 'Could not move that to the trash')->body($exception->getMessage())->danger()->send();
             $this->reloadFolder();
 
             return;
@@ -232,8 +238,8 @@ class DutcListFiles extends ListFiles
 
         Notification::make()
             ->title($moved === 1 ? "Moved {$names[0]} to the trash" : ($moved ? "Moved {$moved} items to the trash" : 'Deleted for good'))
-            ->body($failure ?? ($diskFull ? 'The server is nearly out of disk space, so the trash was skipped.' : null))
-            ->status($failure ? 'warning' : 'success')
+            ->body(!empty($arguments['full']) ? 'The server is nearly out of disk space, so the trash was skipped.' : null)
+            ->success()
             ->send();
 
         $this->reloadFolder();

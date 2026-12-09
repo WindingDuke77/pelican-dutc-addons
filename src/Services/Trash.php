@@ -12,7 +12,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The old panel's trash: deleting in the file manager moves things to /.trash/<slot>/<name> on the
+ * The old panel's trash: deleting in the file manager moves things to /.dutc-trash/<slot>/<name> on the
  * server and they are removed for good after days() days. Everything goes through Wings, so disk limits apply.
  * shortcut: files deleted over SFTP bypass this (Wings deletes them directly), say so if anyone asks.
  */
@@ -31,14 +31,20 @@ final class Trash
     private array $rootReady = [];
 
     /**
+     * Moves the files in one batch: one new slot folder and one rename call to Wings, however many files.
+     * Files deleted together share their slot; names in one folder are unique, so they cannot clash there.
+     *
      * @param  array<File|string>  $files  files in $directory; a string is treated as a folder name
      * @return int how many went to the trash
      */
     public function moveToTrash(Server $server, string $directory, array $files, ?User $user = null): int
     {
-        $daemon = $this->daemon($server);
-        $moved = 0;
+        $slot = Str::lower((string) Str::ulid());
+        $moves = [];
+        $records = [];
+        $inTrash = [];
 
+        // Check every name first, so a refusal moves nothing.
         foreach ($files as $file) {
             $name = $file instanceof File ? $file->name : (string) $file;
             $from = ltrim(join_paths($directory, $name), '/');
@@ -49,29 +55,18 @@ final class Trash
 
             // Deleting the trash itself, or something inside it, is for good.
             if ($from === self::ROOT || str_starts_with($from, self::ROOT . '/')) {
-                $daemon->deleteFiles($directory, [$name]);
-                unset($this->rootReady[$server->id]);
-
-                // Forget the items whose files just went, so the Trash page does not offer them.
-                $slot = explode('/', $from)[1] ?? null;
-                TrashItem::query()->where('server_id', $server->id)
-                    ->when($slot !== null, fn ($query) => $query->where('slot', $slot))
-                    ->delete();
+                $inTrash[] = $name;
 
                 continue;
             }
 
             // original_path holds 1024 characters; refuse before moving, so no file sits in the trash without a record.
             if (mb_strlen('/' . $from) > 1024) {
-                throw new RuntimeException('That path is too long for the trash. Rename a folder above it to something shorter first.');
+                throw new RuntimeException("The path of {$name} is too long for the trash. Rename a folder above it to something shorter first.");
             }
 
-            $slot = Str::lower((string) Str::ulid());
-            $this->ensureRoot($server, $daemon);
-            $daemon->createDirectory($slot, '/' . self::ROOT);
-            $daemon->renameFiles('/', [['from' => $from, 'to' => self::ROOT . "/$slot/$name"]]);
-
-            TrashItem::query()->create([
+            $moves[] = ['from' => $from, 'to' => self::ROOT . "/$slot/$name"];
+            $records[$name] = [
                 'server_id' => $server->id,
                 'user_id' => $user?->id,
                 'original_path' => '/' . $from,
@@ -80,12 +75,83 @@ final class Trash
                 'is_directory' => $file instanceof File ? (bool) $file->is_directory : true,
                 'size' => $file instanceof File && !$file->is_directory ? (int) $file->size : 0,
                 'expires_at' => now()->addDays(self::days()),
-            ]);
-
-            $moved++;
+            ];
         }
 
-        return $moved;
+        if ($inTrash) {
+            $this->deleteForGood($server, $directory, $inTrash);
+        }
+
+        if (!$moves) {
+            return 0;
+        }
+
+        $daemon = $this->daemon($server);
+        $this->ensureRoot($server, $daemon);
+        $daemon->createDirectory($slot, '/' . self::ROOT);
+
+        try {
+            $daemon->renameFiles('/', $moves);
+        } catch (Throwable $exception) {
+            // Wings moves the batch in parallel, so some may have gone before the error. Record those, or they would sit
+            // in the trash folder unlisted and never be cleaned.
+            try {
+                $arrived = collect($this->listing($daemon, '/' . self::ROOT . "/$slot"))->pluck('name')->all();
+            } catch (Throwable) {
+                $arrived = [];
+            }
+            $records = array_intersect_key($records, array_flip($arrived));
+            array_map(fn (array $record) => TrashItem::query()->create($record), $records);
+
+            throw new RuntimeException(($records ? count($records) . ' of ' . count($moves) . ' went to the trash, then it stopped: ' : 'Nothing was moved: ') . $exception->getMessage(), previous: $exception);
+        }
+
+        array_map(fn (array $record) => TrashItem::query()->create($record), $records);
+
+        return count($moves);
+    }
+
+    /**
+     * Deletes the files for good in one call. Anything inside the trash also loses its record, so the Trash page and
+     * the hourly clean-up stay in step with the folder.
+     *
+     * @param  string[]  $names  files in $directory
+     */
+    public function deleteForGood(Server $server, string $directory, array $names): void
+    {
+        $this->daemon($server)->deleteFiles($directory, $names);
+
+        foreach ($names as $name) {
+            $match = self::recordsAt(join_paths($directory, $name));
+            if ($match === null) {
+                continue;
+            }
+
+            unset($this->rootReady[$server->id]);
+            // Names are compared in PHP: the name column is case-insensitive on MySQL, the server's disk is not.
+            TrashItem::query()->where('server_id', $server->id)
+                ->when($match, fn ($query) => $query->where('slot', $match[0]))
+                ->get()
+                ->filter(fn (TrashItem $item) => !isset($match[1]) || $item->name === $match[1])
+                ->each->delete();
+        }
+    }
+
+    /**
+     * Which trash records go when this path is deleted: null for none (outside the trash, or something inside an item),
+     * [] for all (the trash folder itself), [slot] for a whole slot, [slot, name] for one item.
+     *
+     * @return array{0?: string, 1?: string}|null
+     */
+    public static function recordsAt(string $path): ?array
+    {
+        $parts = array_values(array_filter(explode('/', $path), fn (string $part) => $part !== ''));
+
+        if (($parts[0] ?? null) !== self::ROOT || count($parts) > 3) {
+            return null;
+        }
+
+        return array_slice($parts, 1);
     }
 
     public function restore(TrashItem $item): void
@@ -108,14 +174,25 @@ final class Trash
             'from' => self::ROOT . "/{$item->slot}/{$item->name}",
             'to' => ltrim($item->original_path, '/'),
         ]]);
-        $daemon->deleteFiles('/' . self::ROOT, [$item->slot]);
+        if (!$this->sharesSlot($item)) {
+            $daemon->deleteFiles('/' . self::ROOT, [$item->slot]);
+        }
         $item->delete();
     }
 
     public function destroy(TrashItem $item): void
     {
-        $this->daemon($item->server)->deleteFiles('/' . self::ROOT, [$item->slot]);
+        // The slot folder goes with its last item.
+        $this->sharesSlot($item)
+            ? $this->daemon($item->server)->deleteFiles('/' . self::ROOT . "/{$item->slot}", [$item->name])
+            : $this->daemon($item->server)->deleteFiles('/' . self::ROOT, [$item->slot]);
         $item->delete();
+    }
+
+    /** Files deleted together share a slot folder; items from before 2.0.0 each have their own. */
+    private function sharesSlot(TrashItem $item): bool
+    {
+        return TrashItem::query()->where('server_id', $item->server_id)->where('slot', $item->slot)->whereKeyNot($item->getKey())->exists();
     }
 
     public function empty(Server $server): int
