@@ -31,5 +31,12 @@ $check('first sign-in', LoginGuard::isNewDevice([], 'Chrome on Windows'), false)
 $check('seen before', LoginGuard::isNewDevice(['Firefox on Linux', 'Chrome on Windows'], 'Chrome on Windows'), false);
 $check('new', LoginGuard::isNewDevice(['Chrome on Windows'], 'Safari on iOS'), true);
 
+// Email values: plain text, so a server name cannot become a link, an image or markup.
+use WindingDuke77\DutcPanel\Mail\TemplateRenderer;
+$check('escape link', TemplateRenderer::escape('[Verify](https://evil.example)'), '\[Verify\]\(https://evil.example\)');
+$check('escape image and emphasis', TemplateRenderer::escape('!*_`\\'), '\!\*\_\`\\\\');
+$check('escape html', TemplateRenderer::escape('<b>x</b>'), '&lt;b&gt;x&lt;/b&gt;');
+$check('plain name unchanged', TemplateRenderer::escape('My Server 2'), 'My Server 2');
+
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);
