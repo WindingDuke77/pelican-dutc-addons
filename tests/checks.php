@@ -144,16 +144,24 @@ $check('index leaves out links', isset($tree['world']['link']), false);
 $throws('index stops at the most entries', fn () => BackupFiles::index($reader(gzencode($tar))->entries(), 3));
 
 // Crash alerts: running to stopped, held until Wings' late activity is in, never while busy or when the node is silent.
-$judge = fn (?array $last, ?string $state, bool $busy = false, int $now = 1000) => CrashWatch::judge($last, $state, $busy, $now);
-$kept = fn (?string $state, ?int $stopped = null) => ['state' => $state, 'stopped' => $stopped];
+$judge = fn (?array $last, ?string $state, bool $busy = false, int $now = 1000, ?int $uptime = null) => CrashWatch::judge($last, $state, $busy, $now, $uptime);
+$kept = fn (?string $state, ?int $stopped = null, ?int $uptime = null, bool $restarted = false) => ['state' => $state, 'uptime' => $uptime, 'stopped' => $stopped, 'restarted' => $restarted];
+$event = fn (int $at, bool $restarted = false) => ['at' => $at, 'restarted' => $restarted];
 $check('crash: first look', $judge(null, 'running'), [$kept('running'), null]);
 $check('crash: still running', $judge($kept('running'), 'running'), [$kept('running'), null]);
 $check('crash: running to offline is held', $judge($kept('running'), 'offline'), [$kept('offline', 1000), null]);
 $check('crash: running to exited is held', $judge($kept('running'), 'exited'), [$kept('exited', 1000), null]);
 $check('crash: not ready a minute later', $judge($kept('offline', 1000), 'offline', false, 1060), [$kept('offline', 1000), null]);
-$check('crash: ready once settled', $judge($kept('offline', 1000), 'offline', false, 1000 + CrashWatch::SETTLE), [$kept('offline'), 1000]);
-$check('crash: restarted since still counts', $judge($kept('running', 1000), 'running', false, 1120), [$kept('running'), 1000]);
-$check('crash: node silent after the stop still counts', $judge($kept('offline', 1000), null, false, 1120), [$kept(null), 1000]);
+$check('crash: ready once settled', $judge($kept('offline', 1000), 'offline', false, 1000 + CrashWatch::SETTLE), [$kept('offline'), $event(1000)]);
+$check('crash: restarted since still counts', $judge($kept('running', 1000), 'running', false, 1120), [$kept('running'), $event(1000)]);
+$check('crash: node silent after the stop still counts', $judge($kept('offline', 1000), null, false, 1120), [$kept(null), $event(1000)]);
+// Wings restarts a crashed server by itself, often between two checks: the uptime going down gives it away.
+$check('crash: uptime keeps growing', $judge($kept('running', null, 60000), 'running', false, 1000, 120000), [$kept('running', null, 120000), null]);
+$check('crash: restarted between checks is held', $judge($kept('running', null, 600000), 'running', false, 1000, 20000), [$kept('running', 1000, 20000, true), null]);
+$check('crash: restarted and still starting is held', $judge($kept('running', null, 600000), 'starting', false, 1000, 0), [$kept('starting', 1000, 0, true), null]);
+$check('crash: restart ready once settled', $judge($kept('running', 1000, 20000, true), 'running', false, 1000 + CrashWatch::SETTLE, 110000), [$kept('running', null, 110000), $event(1000, true)]);
+$check('crash: no uptime before, no restart', $judge($kept('running'), 'running', false, 1000, 5000), [$kept('running', null, 5000), null]);
+$check('crash: starting to running is no restart', $judge($kept('starting', null, 600000), 'running', false, 1000, 20000), [$kept('running', null, 20000), null]);
 $check('crash: stopping is not stopped', $judge($kept('running'), 'stopping'), [$kept('stopping'), null]);
 $check('crash: starting to offline is not a crash', $judge($kept('starting'), 'offline'), [$kept('offline'), null]);
 $check('crash: offline stays quiet', $judge($kept('offline'), 'offline'), [$kept('offline'), null]);

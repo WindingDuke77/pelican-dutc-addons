@@ -93,13 +93,14 @@ Open a server and pick Server Details in the menu. Anyone with access to the ser
 
 ## Crash alerts
 
-When a server stops without anybody stopping it, its owner gets a panel notification (the bell) and an email, each
+When a server stops or restarts without anybody stopping it, its owner gets a panel notification (the bell) and an email, each
 with a link to the console. The panel checks every node once a minute, so it needs Pelican's scheduler running, and
 the email needs Pelican's queue worker and mail settings, as Pelican's own emails do.
 
 A stop counts as "on its own" when all of these are true:
 
-- the server was running at the last check and is now stopped;
+- the server was running at the last check and is now stopped, or it is running again but has restarted since
+  (Wings restarts a crashed server by itself, often within seconds);
 - nobody pressed Start, Stop, Restart or Kill, no schedule did, and nobody typed a console command, in the 3 minutes
   before the stop was seen (a `stop` typed in the console is not a crash);
 - the server is not suspended, installing, restoring a backup or moving, and its node is not under maintenance;
@@ -221,6 +222,6 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
   the server already uses more disk than it would keep.
 - Backup Explorer leaves links and device files out of the listing, and a read or restore may take up to an hour.
 - Restored files get new permissions and dates.
-- Crash alerts miss a crash that Wings restarts before the next check, within the minute. Wings restarts a crashed
-  server by itself unless its crash detection is off or it crashed again within a minute.
+- A server that restarts itself without a crash, for example a plugin that restarts it every night, also gets an
+  alert, unless the restart was done with the panel's Restart button or a schedule.
 - A crash within 3 minutes of a console command or a power button press is taken as a stop by hand, so no alert.
