@@ -49,23 +49,23 @@ final class Pin
         return $age >= -60 && $age < self::DAYS * 86400 ? $data['at'] : null;
     }
 
-    /** True or false, or the seconds to wait: 5 wrong tries each, or 30 from everyone, in 15 minutes, on each page. */
+    /**
+     * True or false, or the seconds to wait: 5 tries from each address in 15 minutes, on each page. Not one count for
+     * everyone, or 31 wrong PINs from a stranger would lock every visitor out.
+     */
     public static function attempt(Page $page, string $pin, string $who): bool|int
     {
         // Counted before the PIN is looked at, so many tries sent at once cannot slip through together.
-        [$one, $all] = ["dutc-status:{$page->id}:$who", "dutc-status:{$page->id}:everyone"];
-        foreach ([$one => 5, $all => 30] as $key => $limit) {
-            if (RateLimiter::hit($key, self::WAIT) > $limit) {
-                return max(1, RateLimiter::availableIn($key));
-            }
+        $key = "dutc-status:{$page->id}:$who";
+        if (RateLimiter::hit($key, self::WAIT) > 5) {
+            return max(1, RateLimiter::availableIn($key));
         }
 
         if ($page->pin === null || !Hash::check($pin, $page->pin)) {
             return false;
         }
 
-        RateLimiter::clear($one);
-        RateLimiter::decrement($all, self::WAIT);
+        RateLimiter::clear($key);
 
         return true;
     }

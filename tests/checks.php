@@ -1,7 +1,7 @@
 <?php
 
-// Checks for DUTC Status's rules: which PINs are allowed, what a server's reading means, the Minecraft question, colours
-// and domain names.
+// Checks for DUTC Status's rules: which PINs are allowed, what a server's reading means, when background jobs are up,
+// the Minecraft question, colours and domain names.
 // Runs against a Pelican install's autoloader, like tests/run.php:
 //   php plugins/dutc-status/tests/checks.php /var/www/pelican
 
@@ -46,6 +46,29 @@ foreach ([
     'neither answers' => [null, false, true, 'unknown'],
 ] as $name => [$wings, $answered, $always, $expected]) {
     $check("server $name", Judge::server($wings, $answered, $always), $expected);
+}
+
+// Background jobs, mostly on a panel that has run for a day: [$beat, $busy, $first, expected].
+$now = 1_000_000;
+foreach ([
+    'beat 1 minute ago' => [$now - 60, null, $now - 86400, 'up'],
+    'beat 11 minutes ago, idle' => [$now - 660, null, $now - 86400, 'down'],
+    'beat 11 minutes ago, a job started an hour ago' => [$now - 660, $now - 3600, $now - 86400, 'up'],
+    'beat 3 hours ago, a job started 2 hours ago' => [$now - 10800, $now - 7200, $now - 86400, 'down'],
+    'never a beat, idle' => [null, null, $now - 86400, 'down'],
+    'never a beat, a long job' => [null, $now - 1800, $now - 86400, 'up'],
+    'a new install' => [null, null, $now - 120, 'unknown'],
+] as $name => [$beat, $busy, $first, $expected]) {
+    $check("jobs $name", Judge::jobs($now, $beat, $busy, $first), $expected);
+}
+
+$check('a colour', Theme::colour('#12ABef'), '#12abef');
+foreach (['#123456;}x', '#12345', 'red', "#123456\n", null] as $colour) {
+    $check('colour refuses ' . json_encode($colour), Theme::colour($colour), null);
+}
+$check('a domain', Domains::normalise(' Status.Example.COM. '), 'status.example.com');
+foreach (['a..b', 'localhost', '-a.example.com', 'a.example.com/x', 'a.123', "a.example.com\n.x", ''] as $domain) {
+    $check('domain refuses ' . json_encode($domain), Domains::normalise($domain), null);
 }
 
 // A pretend Minecraft server in a second process, so both sides can wait for each other.

@@ -2,7 +2,7 @@
 
 namespace WindingDuke77\DutcStatus;
 
-/** What a server's reading means for visitors. */
+/** What a reading means for visitors. */
 final class Judge
 {
     /** A game that has just started needs a few minutes before it answers (milliseconds). */
@@ -26,6 +26,23 @@ final class Judge
             'running' => $answered !== false ? 'up' : (($wings['utilization']['uptime'] ?? 0) < self::WARM_UP ? 'starting' : 'down'),
             'starting' => 'starting',
             default => $alwaysOn ? 'down' : 'off',
+        };
+    }
+
+    /**
+     * Background jobs. Pelican's single worker can be held for an hour by another add-on's job (a file sync, a backup
+     * read), so an old heartbeat behind a job that started under 2 hours ago is busy, not down.
+     *
+     * @param  ?int  $beat  when the latest heartbeat ran
+     * @param  ?int  $busy  when the job the worker is on now started, or null when it is idle
+     * @param  int  $first  when the add-on first ran, so a new install waits for its first heartbeat
+     */
+    public static function jobs(int $now, ?int $beat, ?int $busy, int $first): string
+    {
+        return match (true) {
+            $beat !== null && $now - $beat < 600, $busy !== null && $now - $busy < 7200 => 'up',
+            $now - $first < 600 => 'unknown',
+            default => 'down',
         };
     }
 }

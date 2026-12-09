@@ -12,6 +12,9 @@ class Heartbeat implements ShouldQueue
 
     public const KEY = 'dutc-status.heartbeat';
 
+    /** When the job the worker is on now started; set and cleared by the provider. */
+    public const BUSY = 'dutc-status.job-busy';
+
     public function __construct(public int $at) {}
 
     public function handle(): void
