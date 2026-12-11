@@ -27,6 +27,8 @@ final class PageData
         $now ??= time();
         $items = $page->items()->where('shown', true)->orderBy('sort')->orderBy('id')->get();
         $history = History::read($items->modelKeys(), $now);
+        // Read now, not at the next check, so starting maintenance shows at once.
+        $paused = Maintenance::notices($items->where('kind', 'server')->pluck('server_id'), $now);
 
         return [
             'intro' => $page->intro,
@@ -37,8 +39,9 @@ final class PageData
             'groups' => $items->groupBy('section')->map(fn (Collection $group, string $section) => [
                 'label' => $section,
                 'items' => $group->map(fn (Item $item) => [
-                    'label' => $item->label, 'note' => $item->note, 'kind' => $item->kind === 'server' ? 'game' : 'row', 'state' => $item->state,
-                ] + self::numbers($page, $item) + $history[$item->id])->values()->all(),
+                    'label' => $item->label, 'note' => $item->note, 'kind' => $item->kind === 'server' ? 'game' : 'row',
+                    'state' => Judge::shown($item->state, $item->kind === 'server' && isset($paused[$item->server_id])),
+                ] + ($item->kind === 'server' ? array_filter($paused[$item->server_id] ?? []) : []) + self::numbers($page, $item) + $history[$item->id])->values()->all(),
             ])->values()->all(),
             // The load and certificates of the machines are the panel owner's, so no other page has them.
             'machines' => $page->isMain() && $page->shows('machines') ? cache()->get(Checker::MACHINES, []) : [],

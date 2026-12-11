@@ -30,6 +30,15 @@ final class Judge
     }
 
     /**
+     * A row in maintenance, planned on its page or its server's own, shows as Maintenance whatever was read,
+     * so a stopped or broken server counts no down time and sends no alert.
+     */
+    public static function shown(string $read, bool $maintenance): string
+    {
+        return $maintenance ? 'maintenance' : $read;
+    }
+
+    /**
      * Background jobs. Pelican's single worker can be held for an hour by another add-on's job (a file sync, a backup
      * read), so an old heartbeat behind a job that started under 2 hours ago is busy, not down.
      *

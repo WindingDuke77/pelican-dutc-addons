@@ -8,6 +8,7 @@
 use Symfony\Component\Process\PhpProcess;
 use WindingDuke77\DutcStatus\Domains;
 use WindingDuke77\DutcStatus\Judge;
+use WindingDuke77\DutcStatus\Maintenance;
 use WindingDuke77\DutcStatus\Pin;
 use WindingDuke77\DutcStatus\Probes;
 use WindingDuke77\DutcStatus\Theme;
@@ -60,6 +61,21 @@ foreach ([
     'a new install' => [null, null, $now - 120, 'unknown'],
 ] as $name => [$beat, $busy, $first, $expected]) {
     $check("jobs $name", Judge::jobs($now, $beat, $busy, $first), $expected);
+}
+
+// A server's maintenance: [ends, expected] at $now. No end time lasts until someone ends it.
+foreach ([
+    'no end time' => [null, true],
+    'ends in a minute' => [$now + 60, true],
+    'ends now' => [$now, false],
+    'ended a minute ago' => [$now - 60, false],
+] as $name => [$ends, $expected]) {
+    $check("maintenance $name", Maintenance::activeAt($ends, $now), $expected);
+}
+// What a row shows: maintenance wins over any reading, and without it the reading stands.
+foreach (['up', 'down', 'off', 'starting', 'unknown'] as $read) {
+    $check("$read in maintenance", Judge::shown($read, true), 'maintenance');
+    $check("$read without maintenance", Judge::shown($read, false), $read);
 }
 
 $check('a colour', Theme::colour('#12ABef'), '#12abef');
