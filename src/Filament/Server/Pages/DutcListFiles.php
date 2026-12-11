@@ -301,6 +301,14 @@ class DutcListFiles extends ListFiles
                 ->tooltip('Find text inside the files in this folder and the folders below it')
                 ->authorize(fn () => (bool) user()?->can(SubuserPermission::FileRead, $server))
                 ->url(SearchText::getUrl(['path' => $this->path], tenant: $server)) : null,
+            config('dutc-files.disk_use') ? Action::make('dutc_disk_use')
+                ->label('Disk use')
+                ->icon(TablerIcon::ChartPie)
+                ->button()
+                ->color('gray')
+                ->tooltip('See the biggest folders and files in this folder and the folders below it')
+                ->authorize(fn () => (bool) user()?->can(SubuserPermission::FileRead, $server))
+                ->url(DiskUsePage::getUrl(['path' => $this->path], tenant: $server)) : null,
             $actions->get('search'),
         ])));
     }

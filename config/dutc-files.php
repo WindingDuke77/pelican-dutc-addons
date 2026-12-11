@@ -16,4 +16,10 @@ return [
     'sftp_details' => (bool) env('DUTC_FILES_SFTP_DETAILS', true),
     // Search text inside the files of a folder.
     'text_search' => (bool) env('DUTC_FILES_TEXT_SEARCH', true),
+    // Saving a .json, .yml or .yaml file that does not parse asks first.
+    'save_check' => (bool) env('DUTC_FILES_SAVE_CHECK', true),
+    // Keep the last 10 versions of each file saved in the editor, with Restore.
+    'history' => (bool) env('DUTC_FILES_HISTORY', true),
+    // The biggest folders and files under a folder.
+    'disk_use' => (bool) env('DUTC_FILES_DISK_USE', true),
 ];

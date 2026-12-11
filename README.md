@@ -15,6 +15,10 @@ Full guide: [DOCS.md](DOCS.md).
 - **Folder tree** beside the file list.
 - **Upload folder**, **Download from URL**, **New file** and **New folder** in one New menu.
 - **Hidden files** switch and **SFTP Details** (host, username and a Launch SFTP link).
+- **Check before save**: saving a JSON or YAML file that does not parse asks first and names the mistake, with a Save
+  anyway button.
+- **File history**: the last 10 versions of each file saved in the editor, with Restore.
+- **Disk use**: the 20 biggest folders and files under a folder.
 
 Everything goes through Wings, so disk limits and permissions apply as usual. Subusers only see what their permissions
 allow.
