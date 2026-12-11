@@ -23,6 +23,8 @@ class DutcMetricsPlugin implements HasPluginSettings, Plugin
         'fleet_page' => 'DUTC_METRICS_FLEET',
         'usage_history' => 'DUTC_METRICS_USAGE_HISTORY',
         'locations' => 'DUTC_METRICS_LOCATIONS',
+        'node_health' => 'DUTC_METRICS_NODE_HEALTH',
+        'monthly_report' => 'DUTC_METRICS_MONTHLY_REPORT',
     ];
 
     /** Field => [.env key, step in seconds, hours per unit shown, least, most] (in the units shown). */
@@ -74,6 +76,10 @@ class DutcMetricsPlugin implements HasPluginSettings, Plugin
                         ->helperText(app()->providerIsLoaded('WindingDuke77\DutcAdmin\Providers\DutcAdminPluginProvider')
                             ? 'Uses DUTC Admin\'s Locations.'
                             : 'Uses DUTC Admin\'s Locations, which is not enabled here, so this changes nothing until it is.'),
+                    Toggle::make('node_health')->label('Node health')
+                        ->helperText('Disk, memory, Wings version and certificate of each node on Admin, Metrics.'),
+                    Toggle::make('monthly_report')->label('Monthly usage report')
+                        ->helperText('Emails each server owner last month\'s usage on the 1st. Users can turn it off on their profile.'),
                 ]),
             Section::make('How long readings are kept')
                 ->description('Longer keeps more rows in the database. Charts use the finest readings that cover their range.')
