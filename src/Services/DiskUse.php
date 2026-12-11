@@ -4,8 +4,11 @@ namespace WindingDuke77\DutcFiles\Services;
 
 use App\Models\Server;
 use App\Repositories\Daemon\DaemonFileRepository;
+use GuzzleHttp\Promise\Utils;
+use GuzzleHttp\Utils as GuzzleUtils;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
-use Throwable;
+use Illuminate\Support\Facades\Http;
 
 /**
  * What uses the disk under a folder. Wings lists one folder at a time and gives no folder sizes, so the panel walks the
@@ -70,17 +73,30 @@ class DiskUse
         return Cache::remember('dutc-files:disk-use:' . $server->id . ':' . sha1($folder), self::CACHE_SECONDS, fn () => $this->walk($server, $folder));
     }
 
+    /** Folders asked for at once. Wings answers each listing quickly, so the wait is mostly the round trips. */
+    public const AT_ONCE = 8;
+
     /** @return array{folders: array<int, array{path: string, size: int}>, files: array<int, array{path: string, size: int}>, total: int, count: int, unread: int, notes: array<int, string>, at: string} */
     private function walk(Server $server, string $folder): array
     {
-        $daemon = (new DaemonFileRepository())->setServer($server);
         $started = microtime(true);
         $root = rtrim($folder, '/');
         $files = $folders = $notes = [];
         $items = $unread = 0;
-        $queue = [[$root, 0]];
+        $queue = [];
 
-        while ($queue) {
+        // The first folder through Pelican's own call, so a node that does not answer fails the count as before.
+        $listings = [[$root, 0, (new DaemonFileRepository())->setServer($server)->getDirectory($root === '' ? '/' : $root)]];
+
+        while ($listings || $queue) {
+            foreach ($listings as [$path, $depth, $entries]) {
+                $this->add($path, $depth, $entries, $files, $folders, $queue, $notes, $items);
+            }
+            $listings = [];
+
+            if (!$queue) {
+                break;
+            }
             if ($items >= self::MAX_ITEMS) {
                 $notes[] = 'Stopped after ' . number_format(self::MAX_ITEMS) . ' files and folders.';
                 break;
@@ -90,38 +106,13 @@ class DiskUse
                 break;
             }
 
-            [$path, $depth] = array_shift($queue);
-            try {
-                $entries = $daemon->getDirectory($path === '' ? '/' : $path);
-            } catch (Throwable $exception) {
-                if ($path === $root) {
-                    throw $exception; // the node did not answer at all
+            $batch = array_splice($queue, 0, self::AT_ONCE);
+            foreach ($this->listMany($server, array_column($batch, 0)) as $i => $entries) {
+                if ($entries === null) {
+                    $unread++;
+                } else {
+                    $listings[] = [$batch[$i][0], $batch[$i][1], $entries];
                 }
-                $unread++;
-
-                continue;
-            }
-
-            foreach ($entries as $entry) {
-                $name = (string) ($entry['name'] ?? '');
-                if ($name === '' || !empty($entry['symlink'])) {
-                    continue; // a link's target is counted where it really is, if it is inside this folder
-                }
-                $items++;
-                $full = $path . '/' . $name;
-
-                if (!empty($entry['directory'])) {
-                    $folders[] = $full;
-                    if ($depth + 1 < self::MAX_DEPTH) {
-                        $queue[] = [$full, $depth + 1];
-                    } elseif (!in_array($deep = 'Folders more than ' . self::MAX_DEPTH . ' levels down were not counted.', $notes, true)) {
-                        $notes[] = $deep;
-                    }
-
-                    continue;
-                }
-
-                $files[$full] = (int) ($entry['size'] ?? 0);
             }
         }
 
@@ -134,5 +125,62 @@ class DiskUse
             'notes' => $notes,
             'at' => now()->toIso8601String(),
         ];
+    }
+
+    /**
+     * Several folder listings at the same time, with Pelican's own Wings client and the same request it makes.
+     *
+     * @param  array<int, string>  $paths
+     * @return array<int, ?array<int, array<string, mixed>>> the entries of each folder, or null when it could not be read
+     */
+    private function listMany(Server $server, array $paths): array
+    {
+        // One shared handler, as Laravel's Http::pool does: each request on its own handler would run one after another.
+        $handler = GuzzleUtils::chooseHandler();
+        $promises = [];
+        foreach ($paths as $i => $path) {
+            $promises[$i] = Http::daemon($server->node)->setHandler($handler)->async()
+                ->get("/api/servers/{$server->uuid}/files/list-directory", ['directory' => $path]);
+        }
+
+        $lists = [];
+        foreach (Utils::settle($promises)->wait() as $i => $result) {
+            $response = $result['value'] ?? null;
+            $lists[$i] = $result['state'] === 'fulfilled' && $response instanceof Response && $response->successful() && is_array($response->json())
+                ? $response->json()
+                : null;
+        }
+
+        return $lists;
+    }
+
+    /**
+     * Adds one folder's entries: files with their sizes, and folders to read next.
+     *
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function add(string $path, int $depth, array $entries, array &$files, array &$folders, array &$queue, array &$notes, int &$items): void
+    {
+        foreach ($entries as $entry) {
+            $name = (string) ($entry['name'] ?? '');
+            if ($name === '' || !empty($entry['symlink'])) {
+                continue; // a link's target is counted where it really is, if it is inside this folder
+            }
+            $items++;
+            $full = $path . '/' . $name;
+
+            if (!empty($entry['directory'])) {
+                $folders[] = $full;
+                if ($depth + 1 < self::MAX_DEPTH) {
+                    $queue[] = [$full, $depth + 1];
+                } elseif (!in_array($deep = 'Folders more than ' . self::MAX_DEPTH . ' levels down were not counted.', $notes, true)) {
+                    $notes[] = $deep;
+                }
+
+                continue;
+            }
+
+            $files[$full] = (int) ($entry['size'] ?? 0);
+        }
     }
 }

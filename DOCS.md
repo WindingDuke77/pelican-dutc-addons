@@ -159,7 +159,7 @@ Good to know:
 Disk use shows what takes up space in a folder.
 
 1. Open the folder in the file list, then click Disk use in the toolbar.
-2. The page counts the files in that folder and the folders below it. This can take a few seconds.
+2. The page counts the files in that folder and the folders below it, reading 8 folders at a time. A server with a few hundred folders takes a few seconds.
 3. It lists the 20 biggest folders and the 20 biggest files, biggest first. A folder's size counts everything inside
    it, at any depth. Click a folder to open it. Click a file to open the folder it is in.
 
