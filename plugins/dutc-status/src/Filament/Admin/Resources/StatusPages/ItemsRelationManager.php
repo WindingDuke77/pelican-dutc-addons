@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
 use WindingDuke77\DutcStatus\Access;
 use WindingDuke77\DutcStatus\Checker;
+use WindingDuke77\DutcStatus\Filament\MaintenanceActions;
 use WindingDuke77\DutcStatus\Models\Item;
 use WindingDuke77\DutcStatus\Models\Page;
 
@@ -137,6 +138,8 @@ class ItemsRelationManager extends RelationManager
                 EditAction::make(),
                 // The panel's own rows come back by themselves; on a person's page a server can be taken off.
                 DeleteAction::make()->visible(fn (Item $item): bool => $item->custom() || !$this->getOwnerRecord()->isMain()),
+                // A server's own maintenance, for whoever may change the server.
+                ...MaintenanceActions::make(),
             ])
             ->headerActions([
                 // Checks of other addresses are for the panel's own page only.

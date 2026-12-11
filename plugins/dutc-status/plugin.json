@@ -2,7 +2,7 @@
     "id": "dutc-status",
     "name": "DUTC Status",
     "author": "WindingDuke77",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Status pages for the panel and for each person, with 90 days of uptime, alerts, notices and maintenance, your own look and domain, locked with a PIN each device enters once",
     "category": "plugin",
     "url": "https://pelican.dev/plugins/dutc-status",

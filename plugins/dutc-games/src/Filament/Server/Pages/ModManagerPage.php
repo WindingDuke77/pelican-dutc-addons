@@ -11,6 +11,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
+use WindingDuke77\DutcGames\Services\BackupFirst;
 
 /**
  * Installed and Browse tabs for a plugin or mod site. Rows are arrays built by the page from Wings and the
@@ -94,7 +95,8 @@ abstract class ModManagerPage extends GamePage
                     ->requiresConfirmation()
                     ->modalHeading('Update all?')
                     ->modalDescription(fn () => 'Updates ' . implode(', ', array_column($this->outdated(), 'name')) . ', one after another.')
-                    ->action(fn () => $this->updateAll()),
+                    ->schema(fn () => BackupFirst::fields($this->server()))
+                    ->action(fn (array $data) => $this->updateAll(!empty($data['backup_first']))),
             ])
             ->recordActions([
                 Action::make('install')
@@ -102,13 +104,21 @@ abstract class ModManagerPage extends GamePage
                     ->icon('tabler-download')
                     ->visible(fn (array $record) => !$record['installed'])
                     ->authorize(fn () => $this->can(SubuserPermission::FileCreate))
-                    ->action(fn (array $record) => $this->attempt(fn () => $this->installRow($record), "Could not install {$record['name']}")),
+                    ->modalHidden(fn () => !BackupFirst::offered($this->server()))
+                    ->modalHeading(fn (array $record) => "Install {$record['name']}?")
+                    ->modalSubmitActionLabel('Install')
+                    ->schema(fn () => BackupFirst::fields($this->server()))
+                    ->action(fn (array $record, array $data) => $this->attempt(fn () => $this->backupThen($data, "Before mod install: {$record['name']}", fn () => $this->installRow($record)), "Could not install {$record['name']}")),
                 Action::make('update')
                     ->label('Update')
                     ->icon('tabler-arrow-big-up-lines')
                     ->visible(fn (array $record) => $record['installed'] && $record['update'])
                     ->authorize(fn () => $this->can(SubuserPermission::FileCreate, SubuserPermission::FileUpdate))
-                    ->action(fn (array $record) => $this->attempt(fn () => $this->installRow($record), "Could not update {$record['name']}")),
+                    ->modalHidden(fn () => !BackupFirst::offered($this->server()))
+                    ->modalHeading(fn (array $record) => "Update {$record['name']}?")
+                    ->modalSubmitActionLabel('Update')
+                    ->schema(fn () => BackupFirst::fields($this->server()))
+                    ->action(fn (array $record, array $data) => $this->attempt(fn () => $this->backupThen($data, "Before mod update: {$record['name']}", fn () => $this->installRow($record)), "Could not update {$record['name']}")),
                 Action::make('remove')
                     ->label('Remove')
                     ->icon('tabler-trash')
@@ -150,8 +160,18 @@ abstract class ModManagerPage extends GamePage
     }
 
     /** Each row on its own, so one failure does not stop the rest, then one notification. */
-    private function updateAll(): void
+    private function updateAll(bool $backupFirst): void
     {
+        if ($backupFirst) {
+            try {
+                BackupFirst::make($this->server(), 'Before mod update: ' . implode(', ', array_column($this->outdated(), 'name')));
+            } catch (RuntimeException $exception) {
+                Notification::make()->title('Nothing was updated')->body($exception->getMessage())->danger()->send();
+
+                return;
+            }
+        }
+
         $updated = $failed = [];
         foreach ($this->outdated() as $row) {
             try {
@@ -174,6 +194,16 @@ abstract class ModManagerPage extends GamePage
             ])))
             ->status($failed ? ($updated ? 'warning' : 'danger') : 'success')
             ->send();
+    }
+
+    /** Starts the backup first when the user ticked it, then runs $work. A backup that does not start throws, so $work does not run. */
+    private function backupThen(array $data, string $name, callable $work): mixed
+    {
+        if (!empty($data['backup_first']) && BackupFirst::offered($this->server())) {
+            BackupFirst::make($this->server(), $name);
+        }
+
+        return $work();
     }
 
     /** After a change the table reads the server again. */

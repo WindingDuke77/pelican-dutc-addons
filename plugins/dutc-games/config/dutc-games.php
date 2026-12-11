@@ -17,6 +17,9 @@ return [
         'hytale' => (bool) env('DUTC_GAMES_HYTALE', true),
     ],
 
+    // "Make a backup first" on mod installs and updates, when the server has a free backup slot.
+    'backup_first' => (bool) env('DUTC_GAMES_BACKUP_FIRST', true),
+
     // The container mod scripts run in. It needs bash; the presets also use curl, unzip and git.
     'mod_library' => ['image' => 'ghcr.io/pelican-eggs/installers:debian'],
 

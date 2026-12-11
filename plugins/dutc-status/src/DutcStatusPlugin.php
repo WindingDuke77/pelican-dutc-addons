@@ -54,6 +54,7 @@ class DutcStatusPlugin implements HasPluginSettings, Plugin
         'posts' => 'DUTC_STATUS_POSTS',
         'player_counter' => 'DUTC_STATUS_PLAYER_COUNTER',
         'feeds' => 'DUTC_STATUS_FEEDS',
+        'maintenance' => 'DUTC_STATUS_MAINTENANCE',
     ];
 
     public function getSettingsFormData(): array
@@ -97,6 +98,7 @@ class DutcStatusPlugin implements HasPluginSettings, Plugin
                 Toggle::make('player_counter')->label('Players for more games')
                     ->helperText(fn (): string => 'Through the Player Counter plugin, numbers only. ' . (class_exists('Boy132\PlayerCounter\Models\GameQuery') ? 'It is on.' : 'It is not on now, so this does nothing yet.')),
                 Toggle::make('feeds')->label('Badge and news feed')->helperText('For pages without a PIN: an uptime picture and an RSS feed.'),
+                Toggle::make('maintenance')->label('Server maintenance')->helperText('Owners and admins put one server in maintenance from its Console. It counts no down time and sends no alerts.'),
             ]),
         ];
     }

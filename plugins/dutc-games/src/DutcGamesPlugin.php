@@ -36,6 +36,11 @@ class DutcGamesPlugin implements HasPluginSettings, Plugin
         'hytale' => [HytaleMods::class, 'Hytale Mods (CurseForge)', 'DUTC_GAMES_HYTALE'],
     ];
 
+    /** Settings form field => [the .env key it is saved as, the config key that reads it]. */
+    private const SETTINGS = [
+        'backup_first' => ['DUTC_GAMES_BACKUP_FIRST', 'backup_first'],
+    ];
+
     /** FastDL field => [.env key, config key under fastdl]. */
     private const FASTDL = [
         'fastdl_url' => ['DUTC_GAMES_FASTDL_URL', 'public_url'],
@@ -81,6 +86,9 @@ class DutcGamesPlugin implements HasPluginSettings, Plugin
         foreach (self::FASTDL as $field => [, $configKey]) {
             $data[$field] = config("dutc-games.fastdl.$configKey");
         }
+        foreach (self::SETTINGS as $field => [, $configKey]) {
+            $data[$field] = (bool) config("dutc-games.$configKey");
+        }
 
         return $data;
     }
@@ -99,6 +107,11 @@ class DutcGamesPlugin implements HasPluginSettings, Plugin
                     fn (string $key) => Toggle::make($key)->label(self::TOOLS[$key][1])->live(),
                     array_keys(self::TOOLS),
                 )),
+            Section::make('Mods')
+                ->schema([
+                    Toggle::make('backup_first')->label('Backup first on mod installs and updates')
+                        ->helperText('Offers to back up the server before a mod is installed or updated.'),
+                ]),
             Section::make('FastDL bucket')
                 ->description('Any S3 storage (Cloudflare R2, Backblaze B2, AWS and others). Players download from its public address.')
                 ->visible(fn ($get) => (bool) $get('fastdl'))
@@ -127,6 +140,9 @@ class DutcGamesPlugin implements HasPluginSettings, Plugin
         $values = [];
         foreach (self::TOOLS as $key => [, , $env]) {
             $values[$env] = ($data[$key] ?? false) ? 'true' : 'false';
+        }
+        foreach (self::SETTINGS as $field => [$env]) {
+            $values[$env] = ($data[$field] ?? false) ? 'true' : 'false';
         }
 
         // FastDL's fields are hidden while it is off, and hidden fields are not sent: those keep what is saved.

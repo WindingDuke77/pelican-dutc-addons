@@ -22,6 +22,8 @@ return [
     'posts' => (bool) env('DUTC_STATUS_POSTS', true),
     'player_counter' => (bool) env('DUTC_STATUS_PLAYER_COUNTER', true),
     'feeds' => (bool) env('DUTC_STATUS_FEEDS', true),
+    // A server's owner or an admin puts it in maintenance. See Maintenance.
+    'maintenance' => (bool) env('DUTC_STATUS_MAINTENANCE', true),
 
     // How 1.0.0 was set up. Only read once, when its page becomes the main page.
     'locked' => (bool) env('DUTC_STATUS_LOCKED', true),

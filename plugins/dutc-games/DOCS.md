@@ -40,6 +40,7 @@ shows or hides from the next page load.
 | Secret key | `DUTC_GAMES_FASTDL_SECRET` | Empty | Your own storage secret key. |
 | Path-style addresses | `DUTC_GAMES_FASTDL_PATH_STYLE` | Off | Needed by self-hosted storage such as MinIO, Garage or SeaweedFS, with a Region they accept. |
 | API key | `DUTC_GAMES_CURSEFORGE_API_KEY` | Empty | Your own CurseForge API key, for Hytale Mods. |
+| Backup first on mod installs and updates | `DUTC_GAMES_BACKUP_FIRST` | On | Offers to back up the server before a mod is installed or updated. See Backup first. |
 
 - The FastDL bucket fields show only while FastDL is on. The API key field shows only while Hytale Mods is on.
 - Access key, Secret key and API key are never shown again once saved. Leave a field empty to keep the saved value.
@@ -224,6 +225,31 @@ The page shows once Bucket is set and Public address is a web address. It copies
 
 Only new and changed files are sent. Files deleted on the server are deleted from the bucket. Anyone with the link can
 download these files.
+
+## Backup first
+
+Before a mod is installed or updated, the panel can start a backup of the server with Pelican's own backup service.
+It shows as a "Make a backup first" box:
+
+- Mod Library: at the top of the page. It applies to Install, Reinstall and Update, not to Uninstall.
+- Plugins (Rust) and Mods (Hytale): in the window that opens on Install, Update and Update all.
+- Workshop: in the "Download to server" window.
+
+The backup is named, for example, "Before mod install: (mod name)" or "Before mod update: (mod name)".
+
+- The box is ticked when the server has a free backup slot.
+- With every slot in use, the box cannot be ticked and says why. Delete an old backup to make room.
+- The box is not shown when the server has no backup slots, or the user lacks the `backup.create` permission. Install
+  and Update then work in one click, as before.
+- If the backup does not start, the mod is not installed and the reason is shown. Pelican's limits apply, for
+  example its limit on backups made in a short time.
+- The backup counts as one of the server's backups and is in the audit log, as one made on the Backups page.
+- The install waits for the backup to finish, so nothing is changed while Wings is still saving files. The panel
+  waits up to 20 seconds. If the backup takes longer, nothing is installed yet: do the same again once the backup
+  shows as finished on the Backups page. A finished backup with the same name from the last 30 minutes is used, so
+  a second backup is not made.
+- If the backup fails, the mod is not installed.
+- Turn it off with "Backup first on mod installs and updates" in Settings. The box is then not shown.
 
 ## Troubleshooting
 

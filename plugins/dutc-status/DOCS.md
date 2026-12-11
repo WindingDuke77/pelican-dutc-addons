@@ -21,8 +21,9 @@ To update, import the newer zip in the same way. From 1.0.0, the PIN, title, dom
 as they are: devices that were unlocked stay unlocked.
 
 Uninstall drops the add-on's tables (`dutc_status_pages`, `dutc_status_items`, `dutc_status_samples`,
-`dutc_status_days`, `dutc_status_incidents`, `dutc_status_people`, `dutc_status_posts` and `dutc_status_settings`), so
-the history, PINs, notices, alert settings, people's pages and uploaded logos are lost. If you installed the helper for people's domains, remove it first:
+`dutc_status_days`, `dutc_status_incidents`, `dutc_status_people`, `dutc_status_posts`, `dutc_status_maintenance` and
+`dutc_status_settings`), so the history, PINs, notices, alert settings, server maintenance, people's pages and uploaded
+logos are lost. If you installed the helper for people's domains, remove it first:
 `sudo bash <panel>/plugins/dutc-status/resources/host/install.sh uninstall`.
 
 ## Settings
@@ -42,6 +43,7 @@ Open Admin, Plugins, DUTC Status, Settings. The values are written to `.env`.
 | Notices and maintenance | `DUTC_STATUS_POSTS` | On | Off: the Notices table goes and nothing written shows. Maintenance no longer pauses rows. |
 | Players for more games | `DUTC_STATUS_PLAYER_COUNTER` | On | Asks Player Counter for player numbers, when that plugin is on. |
 | Badge and news feed | `DUTC_STATUS_FEEDS` | On | `badge.svg` and `feed.xml` on pages without a PIN. |
+| Server maintenance | `DUTC_STATUS_MAINTENANCE` | On | Off: the Maintenance buttons and notices go, and no server counts as in maintenance. |
 
 Everything else belongs to a page: Admin, Status Pages, edit, then the Settings tab.
 
@@ -99,6 +101,7 @@ nothing.
 | `create dutc_status` | Add a check. |
 | `update dutc_status` | Rename a row, move it, turn Shown on or off, and change a page's look, PIN and domain. |
 | `delete dutc_status` | Delete a check that was added, or a person's page. |
+| Server permission "Update Server Name" (`settings.rename`) | Put that server in maintenance, and end it. Owners and admins who may change the server always can. |
 
 Give them in Admin, Roles. Root Admins always have them. Admin, Status Pages shows real server and node names to the
 admin, whichever nodes the role allows. Settings needs Pelican's own plugin permission.
@@ -153,6 +156,26 @@ Each page has a **Notices** tab, also on people's own pages. **Write one** and p
 
 Visitors see notices and open problems at the top, planned maintenance below what is down now, and problems and
 maintenance of the last 14 days at the bottom. Times are typed in your own time zone (your account settings).
+
+## Server maintenance
+
+Put one server in maintenance while you work on it, for example to update its mods.
+
+- Press **Maintenance** at the top of the server's Console. Admins also have it on Admin, Servers, edit, and on each
+  server row in Admin, Status Pages. It needs "Update Server Name" (`settings.rename`); owners and admins who may
+  change the server always have it.
+- Write a message if you like, and pick when it ends. Without an end time it lasts until someone presses **End
+  maintenance**. At the end time it ends by itself within a minute.
+- Meanwhile its rows on every status page show as Maintenance, with the message and the end time. That counts no down
+  time and sends no alerts. A problem the row had is closed quietly.
+- The owner and subusers see a notice with the message on the server's pages.
+- Starting and ending it are in the server's activity log.
+
+Visitors read the message, so leave out names and addresses. After it ends, the row shows its real state at the next
+check, within a minute.
+
+Other add-ons can ask whether a server is in maintenance with `WindingDuke77\DutcStatus\Maintenance::active($server)`,
+for example to hold back their own alerts. It is false while Server maintenance is off in the settings.
 
 ## What visitors see
 

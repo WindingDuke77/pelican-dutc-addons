@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use WindingDuke77\DutcGames\Models\Install;
 use WindingDuke77\DutcGames\Models\LibraryMod;
+use WindingDuke77\DutcGames\Services\BackupFirst;
 use WindingDuke77\DutcGames\Services\ModRunner;
 
 /** Mods an admin added in Admin, Mods, installed and uninstalled on this server with one click. */
@@ -63,6 +64,15 @@ class ModLibrary extends Page
         return static::canAccess() && static::mods(Filament::getTenant())->isNotEmpty();
     }
 
+    /** "Make a backup first", sent by the page; checked again before a backup is made. */
+    public bool $backupFirst = false;
+
+    public function mount(): void
+    {
+        $server = Filament::getTenant();
+        $this->backupFirst = $server instanceof Server && BackupFirst::offered($server) && BackupFirst::refusalFor($server) === null;
+    }
+
     public function install(int $id): void
     {
         $this->run($id, true);
@@ -92,7 +102,8 @@ class ModLibrary extends Page
         }
 
         try {
-            ModRunner::start($server, $mod, $install, user());
+            $backup = $install && $this->backupFirst && BackupFirst::offered($server);
+            ModRunner::start($server, $mod, $install, user(), $backup ? 'Before mod install: ' . $mod->name : null);
         } catch (RuntimeException $exception) {
             report_if($exception->getPrevious() !== null, $exception);
             Notification::make()->title(($install ? 'Could not install ' : 'Could not uninstall ') . $mod->name)->body($exception->getMessage())->danger()->send();
@@ -116,6 +127,8 @@ class ModLibrary extends Page
             'installed' => $installs->keys()->map(fn ($id) => (int) $id)->all(),
             'outdated' => $mods->filter(fn (LibraryMod $mod) => static::scriptUpdated($mod->updated_at, $installs[$mod->id] ?? null))->pluck('id')->map(fn ($id) => (int) $id)->all(),
             'mayRun' => static::mayRun($server),
+            'backupOffered' => BackupFirst::offered($server),
+            'backupRefusal' => BackupFirst::offered($server) ? BackupFirst::refusalFor($server) : null,
         ];
     }
 

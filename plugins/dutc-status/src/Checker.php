@@ -60,6 +60,11 @@ final class Checker
         $jobs = Judge::jobs($now, $beat === null ? null : (int) $beat, $busy === null ? null : (int) $busy, (int) cache()->get(self::FIRST, $now));
         Heartbeat::dispatch($now);
         $read = fn (Item $item) => $this->read($item, $jobs);
+        try {
+            Maintenance::expire($now);
+        } catch (Throwable $e) {
+            report($e); // Maintenance that cannot end now ends next minute; the checks go on.
+        }
 
         $main = Page::main();
         $items = new Collection();
@@ -140,10 +145,10 @@ final class Checker
     /** @param  array<int, array{state: string, reading: array<string, mixed>}>  $results */
     private function save(Collection $items, array $results, int $now): void
     {
-        // Planned maintenance counts no down time, closes the problems of its rows and sends no alerts for them.
-        $this->maintenance ??= config('dutc-status.posts') ? Post::maintenance($now) : [];
-        foreach (array_intersect(array_keys($results), $this->maintenance) as $id) {
-            $results[$id]['state'] = 'maintenance';
+        // Maintenance, planned on a page or a server's own, counts no down time, closes the problems of its rows and sends no alerts for them.
+        $this->maintenance ??= [...(config('dutc-status.posts') ? Post::maintenance($now) : []), ...Maintenance::items($now)];
+        foreach ($results as $id => $result) {
+            $results[$id]['state'] = Judge::shown($result['state'], in_array($id, $this->maintenance, true));
         }
         $states = collect($results);
         History::add($states->whereIn('state', ['up', 'down'])->map(fn (array $result) => ['up' => $result['state'] === 'up', 'ms' => $result['reading']['ms'] ?? null])->all(), $now);

@@ -44,7 +44,8 @@ final class ModRunner
     }
 
     /** @throws RuntimeException with a message for the user */
-    public static function start(Server $server, LibraryMod $mod, bool $install, User $user): void
+    /** @param string|null $backupName when set, a backup with this name is started first, see BackupFirst */
+    public static function start(Server $server, LibraryMod $mod, bool $install, User $user, ?string $backupName = null): void
     {
         $script = $install ? $mod->install_script : $mod->uninstall_script;
         if (!self::usable($script)) {
@@ -58,6 +59,11 @@ final class ModRunner
             throw new RuntimeException('The server is busy or not available right now.');
         }
         Games::requireStopped($server);
+
+        // After the checks, so a refused run does not use a backup slot.
+        if ($backupName !== null) {
+            BackupFirst::make($server, $backupName);
+        }
 
         // One query, so two clicks cannot both start.
         if (!Server::query()->whereKey($server->id)->whereNull('status')->update(['status' => ServerState::Installing])) {

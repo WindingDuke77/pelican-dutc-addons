@@ -8,6 +8,9 @@ Full guide: [DOCS.md](DOCS.md).
 
 ## What it adds
 - **Egg Catalog**: browse Pelican's public egg index by category and import an egg with one click.
+- **Egg update notice**: a daily check of eggs in use against their source, with a list of what changed and an
+  Update egg button that keeps servers' values.
+- **Bulk power**: Start, Stop, Restart or Kill the ticked servers on Admin, Servers, with one summary when done.
 - **Egg Variables**: find which eggs use a startup variable, and change its default or visibility on many at once.
 - **Tags**: every tag on nodes, eggs and packages, renamed or removed everywhere at once.
 - **Packages**: save a game, image and limits once, then create servers from it on the first node with room.
@@ -21,13 +24,13 @@ Full guide: [DOCS.md](DOCS.md).
 
 ## Permissions
 Root Admins can use everything. For other admin roles, set these in Admin, Roles: `dutc_package`,
-`dutc_switch_group`, `dutc_redaction_rule`, `dutc_location`. The Egg Catalog needs Pelican's `import egg`, the Egg
-Switching on/off switch `update settings`, Create server `create server`, and the Migrator `create user`,
-`create node` and `create server`.
+`dutc_switch_group`, `dutc_redaction_rule`, `dutc_location`. The Egg Catalog needs Pelican's `import egg`, the egg update
+notice `update egg`, bulk power `update server`, the Egg Switching on/off switch `update settings`, Create server
+`create server`, and the Migrator `create user`, `create node` and `create server`.
 
 ## Settings
 Admin, Plugins, DUTC Admin, Settings turns each page on or off (Egg Catalog, Egg Variables, Tags, Packages, Egg
-Switching, Redaction Rules, Locations, Migrator, Clone and Create Package) and sets how often the egg catalogue is
+Switching, Redaction Rules, Locations, Migrator, Clone and Create Package, Egg update notice, Bulk power) and sets how often the egg catalogue is
 fetched. A page that is off does nothing: Redaction Rules off also stops redacting. Saved data is kept.
 
 ## Install

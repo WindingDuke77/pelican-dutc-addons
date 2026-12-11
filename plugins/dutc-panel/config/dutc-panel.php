@@ -15,6 +15,10 @@ return [
     // E-mail a user who signs in from a browser not seen on their account in the last 90 days.
     'new_signin_email' => (bool) env('DUTC_PANEL_NEW_SIGNIN_EMAIL', true),
 
+    // 2FA rules: who must turn on two-factor sign-in, off, admins or everyone, and the days each user gets to do it.
+    'twofa_rule' => (string) env('DUTC_PANEL_2FA_RULE', 'off'),
+    'twofa_grace_days' => (int) env('DUTC_PANEL_2FA_GRACE_DAYS', 14),
+
     // Branding, written by Admin, Branding. The name, logo and favicon also live in Pelican's own APP_NAME, APP_LOGO
     // and APP_FAVICON; uploaded files are kept as paths on the public disk, so the page can show and replace them.
     'logo_file' => env('WHITELABEL_LOGO_FILE'),

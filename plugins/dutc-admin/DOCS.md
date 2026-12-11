@@ -1,8 +1,8 @@
 # DUTC Admin guide
 
-DUTC Admin adds admin tools to the Pelican panel: an egg catalogue, bulk edits for egg variables and tags, game
-packages, server cloning, egg switching groups, audit log redaction, node locations and a migrator from Pterodactyl or
-another Pelican panel.
+DUTC Admin adds admin tools to the Pelican panel: an egg catalogue, egg update notices, bulk edits for egg variables
+and tags, bulk power for servers, game packages, server cloning, egg switching groups, audit log redaction, node
+locations and a migrator from Pterodactyl or another Pelican panel.
 
 Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own. Egg Switching is used by the Change version feature of
 DUTC Servers, and DUTC Metrics shows a table by location when DUTC Admin is installed.
@@ -14,8 +14,8 @@ DUTC Servers, and DUTC Metrics shows a table by location when DUTC Admin is inst
 
 To update, import the newer zip the same way.
 
-Uninstalling drops the add-on's own tables. This deletes your locations, packages, switch groups, redaction rules and
-the list of past imports. Servers, users, nodes and eggs made with the add-on are normal Pelican records and are not
+Uninstalling drops the add-on's own tables. This deletes your locations, packages, switch groups, redaction rules,
+egg update results and the list of past imports. Servers, users, nodes and eggs made with the add-on are normal Pelican records and are not
 in these tables.
 
 ## Settings
@@ -36,6 +36,8 @@ from the next page load.
 | Locations | `DUTC_ADMIN_LOCATIONS` | On | Shows the Locations page. |
 | Migrator | `DUTC_ADMIN_MIGRATOR` | On | Shows the Migrator page. |
 | Clone and Create Package on the server page | `DUTC_ADMIN_SERVER_ACTIONS` | On | Shows the two buttons. |
+| Egg update notice | `DUTC_ADMIN_EGG_UPDATES` | On | Checks eggs in use once a day and shows the notice. Off stops the check. |
+| Bulk power on the server list | `DUTC_ADMIN_BULK_POWER` | On | Shows the Power buttons for ticked servers. |
 | Server owners may switch eggs within a group | `DUTC_EGG_SWITCHING` | Off | Lets owners use switch groups. |
 | Egg Catalog: fetch the list again after (minutes) | `DUTC_ADMIN_CATALOG_CACHE_MINUTES` | 360 | 5 to 10080. |
 
@@ -53,7 +55,8 @@ The add-on adds four permission groups. Each has `viewList`, `view`, `create`, `
 | `dutc_redaction_rule` | The Redaction Rules page and its rules. |
 | `dutc_location` | The Locations page and its locations. |
 | `import egg` | The Egg Catalog page. |
-| `update egg` | The Egg Variables page. |
+| `update egg` | The Egg Variables page, and the egg update notice, Check for updates, See changes and Update egg. |
+| `update server` | Bulk power on Admin, Servers. Only for servers on nodes the role may use. |
 | `update node` and `update egg` | The Tags page. Both are needed. |
 | `create server` | Create server on a package, and the Clone button. |
 | `update settings` | The on and off button on the Egg Switching page. |
@@ -69,6 +72,30 @@ community.
 3. Choose Refresh to fetch the list again before the cache time is up.
 
 An egg that is already in the panel shows an Installed badge and has no Import button.
+
+## Egg update notice
+
+Once a day the panel checks each egg that at least one server uses against its source. The source is the egg's own
+update URL. An egg without one is matched by name with the Egg Catalog. An egg with neither is not checked.
+
+The check compares the startup command, install script, config files, startup detection, stop command, Docker images
+and variables. Spaces and line endings do not count.
+
+Eggs that differ show in an Egg updates box on the dashboard and above Admin, Eggs:
+
+- **Update available**: the source has changed. Choose See changes.
+- **Could not check**: the source could not be fetched within 10 seconds, or could not be read. This does not mean
+  there is no update. It is checked again the next day.
+
+To check now, choose Check for updates on Admin, Eggs. The box fills in when the check is done. Reload the page.
+
+1. Choose See changes on the egg, in the box or at the top of the egg's page.
+2. Read the list: install script, startup command, variables added, removed or changed. A new variable that is
+   required and has no default is in bold. Each server needs a value for it.
+3. Choose Update egg. This runs Pelican's own egg updater. Servers keep the values they have set. A removed variable
+   is removed from every server.
+
+The egg keeps its uuid and update URL. It takes the source's name, description and tags.
 
 ## Egg Variables
 
@@ -113,6 +140,18 @@ Both buttons are on the admin server page.
   databases and backups are not copied.
 - Create Package needs `create dutc_package`. It saves the server's game, image and limits as a package. Type the
   Package name and an optional description, then choose Create package. The new package has no node tags.
+
+## Bulk power
+
+Go to Admin, Servers and tick the servers. Choose Power, then Start, Stop, Restart or Kill.
+
+1. The confirmation lists the server names, up to 20, then "and N more". Choose the button again to confirm.
+2. The panel sends the signal in the background, 5 servers at a time. You see "Start is being sent".
+3. When every server has had it, a notification says how many worked, for example "Start sent to 8 of 10 servers",
+   and names the ones that failed or were skipped. Find it under the bell icon.
+
+Suspended and installing servers are skipped, as are servers on nodes your role may not use. Each signal is in the
+audit log under your name, as if you had pressed the button on the server.
 
 ## Egg Switching
 
@@ -203,6 +242,9 @@ last 10 imports.
 | --- | --- |
 | "The catalogue could not be loaded. Try Refresh in a minute." | The egg index could not be fetched. Choose Refresh. |
 | "Could not import" with an egg name | The reason is shown under the title. Fix it and import again. |
+| "Could not check" in Egg updates | The source did not answer or is not an egg file. Check the egg's update URL. |
+| "Could not update" with an egg name | The reason is shown under the title. Nothing was changed. |
+| Bulk power sent nothing | The queue worker must be running. Check the panel's queue and its log. |
 | "Its rules refuse that value on:" | Those eggs do not accept the new default. Pick a value their rules allow. |
 | "No node has enough free memory, disk and CPU for this server." | Free up a node, or lower the limits. |
 | "No node with room for this server has a free port. Add ports to a node first." | Add ports to a node. |
@@ -218,6 +260,9 @@ last 10 imports.
 ## Known limits
 
 - The Egg Catalog only lists eggs served from the pelican-eggs organisation on GitHub. Installed is matched by name.
+- The egg update notice matches an egg without an update URL to the catalogue by name. Eggs no server uses are not
+  checked. Changes to an egg's name, description or tags are not shown.
+- Bulk power and the egg check need the panel's queue worker. Their results show after the jobs have run.
 - Clone gives the new server one port. Files, databases and backups are not copied.
 - Deleting an egg deletes the packages that use it.
 - Switch groups do nothing while switching is off, and owners need DUTC Servers to switch.

@@ -6,6 +6,8 @@ return [
     'kill_button' => (bool) env('DUTC_SERVERS_KILL', true),
     'details_page' => (bool) env('DUTC_SERVERS_DETAILS', true),
     'version_switch' => (bool) env('DUTC_SERVERS_VERSION_SWITCH', true),
+    // "Make a backup first" on Change version, when the server has a free backup slot.
+    'backup_first' => (bool) env('DUTC_SERVERS_BACKUP_FIRST', true),
     // Storage and subuser boxes, the Game column on backups, 2FA and last active on subusers, the audit log by day.
     'list_extras' => (bool) env('DUTC_SERVERS_LIST_EXTRAS', true),
     'reduced_logging' => (bool) env('DUTC_SERVERS_REDUCED_LOGGING', true),
@@ -14,10 +16,19 @@ return [
     'crash_alerts' => (bool) env('DUTC_SERVERS_CRASH_ALERTS', true),
     // Each user picks, on their profile, which server list tab (My, Others', All) opens first.
     'list_tab' => (bool) env('DUTC_SERVERS_LIST_TAB', true),
+    // Plain text notes on Server Details: everyone on the server reads them, the owner and admins change them.
+    'notes' => (bool) env('DUTC_SERVERS_NOTES', true),
+    // Saved console commands as buttons above the console, up to 12 per server.
+    'console_buttons' => (bool) env('DUTC_SERVERS_CONSOLE_BUTTONS', true),
+    // "From a template" on the Schedules page: daily restart, nightly backup, restart every 12 hours.
+    'schedule_templates' => (bool) env('DUTC_SERVERS_SCHEDULE_TEMPLATES', true),
+    // Owners can have a Minecraft Java, Source or Rust server stop when nobody has been on for a while.
+    'idle_shutdown' => (bool) env('DUTC_SERVERS_IDLE_SHUTDOWN', true),
     // Extras that use another add-on or plugin, only while that one is enabled too.
     'domains' => (bool) env('DUTC_SERVERS_DOMAINS', true),          // DUTC Network
     'players' => (bool) env('DUTC_SERVERS_PLAYERS', true),          // Player Counter
     'switch_groups' => (bool) env('DUTC_SERVERS_SWITCH_GROUPS', true), // DUTC Admin's egg switching
+    'status_maintenance' => (bool) env('DUTC_SERVERS_STATUS_MAINTENANCE', true), // DUTC Status: no crash alerts in maintenance
 
     // Eggs offered by "Change version", by name, in this order. Only ones that exist are shown.
     'editions' => ['Vanilla Minecraft', 'Paper', 'Purpur', 'Spigot', 'Folia', 'Fabric', 'Quilt', 'Forge Minecraft', 'NeoForge'],

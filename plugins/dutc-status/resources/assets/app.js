@@ -89,9 +89,13 @@ const speed = (item) => {
   return box;
 };
 
+// A server its owner put in maintenance: their message and when it ends.
+const paused = (item) => item.state === 'maintenance' && (item.message || item.until)
+  ? el('div', {}, item.message ? el('p', { class: 'note' }, item.message) : null, item.until ? el('p', { class: 'note' }, `Until ${when(item.until)}`) : null) : null;
+
 const row = (item) => el('article', { class: 'panel row' },
   el('div', { class: 'row-top' }, el('h3', {}, item.label), item.ms !== undefined && item.state === 'up' ? el('span', { class: 'note' }, `${item.ms} ms`) : null, state(item.state)),
-  item.note ? el('p', { class: 'note' }, item.note) : null, el('div', { class: 'bars-gap' }), bars(item), scale(item), speed(item));
+  item.note ? el('p', { class: 'note' }, item.note) : null, paused(item), el('div', { class: 'bars-gap' }), bars(item), scale(item), speed(item));
 
 const game = (item, now) => {
   const facts = [];
@@ -102,6 +106,7 @@ const game = (item, now) => {
   return el('article', { class: 'panel card' },
     el('div', { class: 'card-top' }, el('h3', {}, item.label), state(item.state)),
     item.note ? el('p', { class: 'note' }, item.note) : null,
+    paused(item),
     item.players !== undefined ? el('p', { class: 'figure' }, el('b', {}, String(item.players)), el('span', {}, `of ${item.max} playing`)) : null,
     facts.length ? el('dl', {}, ...facts.map(([k, v, t]) => el('div', { title: t }, el('dt', {}, k), el('dd', {}, v)))) : null,
     el('div', { class: 'bars-gap' }), bars(item, 30), scale(item, 30));
@@ -178,6 +183,7 @@ const draw = (data) => {
   const planned = posts.filter((p) => p.starts > now).sort((a, b) => a.starts - b.starts);
   const problems = open.filter((p) => p.kind === 'problem');
   const working = open.filter((p) => p.kind === 'maintenance');
+  const resting = items.filter((i) => i.state === 'maintenance').map((i) => i.label);
   const look = [...data.machines.flatMap(machineProblems),
     ...data.backups.filter((b) => ['warn', 'down'].includes(backupState(b, now)[0])).map((b) => `${b.label}: ${backupState(b, now)[1].toLowerCase()}`),
     ...data.certificates.filter((c) => ['warn', 'down'].includes(certificateState(c)[0])).map((c) => `${c.label}: certificate ${certificateState(c)[1].toLowerCase()}`)];
@@ -189,6 +195,7 @@ const draw = (data) => {
   else if (down.length) [badge, title, text] = [['bad', 'down'], down.length === 1 ? `${down[0]} is down` : `${down.length} things are down`, down.length === 1 ? 'Everything else is shown below.' : down.join(', ')];
   else if (problems.length) [badge, title, text] = [['bad', 'down'], problems[0].title, problems.length === 1 ? 'Being fixed. Updates are below.' : `And ${plural(problems.length - 1, 'other problem')}. Updates are below.`];
   else if (working.length) [badge, title, text] = [['info', 'maintenance'], 'Maintenance in progress', working.map((p) => p.title).join('. ')];
+  else if (resting.length) [badge, title, text] = [['info', 'maintenance'], 'Maintenance in progress', resting.join(', ')];
   else if (look.length) [badge, title, text] = [['warn', 'warn'], 'Working, but needs a look', look.join('. ')];
   $('summary').replaceChildren(el('div', { class: `badge ${badge[0]}` }, icon(badge[1])), el('div', {}, el('h2', {}, title), el('p', {}, text)));
   $('updated').textContent = data.checked ? `Checked ${ago(data.checked, now)}` : '';

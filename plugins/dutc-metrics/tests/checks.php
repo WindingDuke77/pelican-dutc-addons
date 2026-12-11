@@ -4,6 +4,8 @@
 //   php plugins/dutc-metrics/tests/checks.php /var/www/pelican
 
 use WindingDuke77\DutcMetrics\Fleet;
+use WindingDuke77\DutcMetrics\Health;
+use WindingDuke77\DutcMetrics\Report;
 use WindingDuke77\DutcMetrics\Rollup;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
@@ -80,5 +82,61 @@ $check('unit of exactly a GiB', Fleet::unit(1073741824, true), [1073741824, 'GiB
 $check('unit of 1.5 GB, decimal', Fleet::unit(1.5e9, false), [1000000000, 'GB']);
 $check('unit past the last name', Fleet::unit(1e20, false), [1000 ** 5, 'PB']);
 
-echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
+// Node health: days left on a certificate and how worrying that is.
+$now = 1764500000;
+$check('cert 30 days left', Health::days($now + 30 * 86400, $now), 30);
+$check('cert half a day left is 0 days', Health::days($now + 43200, $now), 0);
+$check('cert ran out a second ago', Health::days($now - 1, $now), -1);
+$check('level fine', Health::level(14), 'success');
+$check('level warning under 14 days', Health::level(13), 'warning');
+$check('level warning on the last day', Health::level(0), 'warning');
+$check('level expired', Health::level(-1), 'danger');
+
+// Wings versions: the newest among the nodes, and which are behind it.
+$check('newest skips unknown', Health::newest(['1.0.0-beta.9', null, '1.0.0', '', '1.0.0-beta.10']), '1.0.0');
+$check('newest with a v prefix', Health::newest(['v1.2.0', '1.10.0']), '1.10.0');
+$check('newest of none', Health::newest([null]), null);
+$check('older is behind', Health::behind('1.0.0-beta.10', '1.0.0'), true);
+$check('newest is not behind', Health::behind('1.0.0', '1.0.0'), false);
+$check('v prefix is the same version', Health::behind('v1.0.0', '1.0.0'), false);
+$check('unknown is not marked', Health::behind(null, '1.0.0'), false);
+
+// Monthly report: last month and its range in the panel's time zone.
+$check('last month from mid December', Report::lastMonth(strtotime('2026-12-11 08:00 UTC'), 'UTC'), '2026-11');
+$check('last month from January is December', Report::lastMonth(strtotime('2027-01-01 08:00 UTC'), 'UTC'), '2026-12');
+$check('last month from 31 March is February', Report::lastMonth(strtotime('2026-03-31 12:00 UTC'), 'UTC'), '2026-02');
+$check('last month in a zone ahead of UTC', Report::lastMonth(strtotime('2026-11-30 23:30 UTC'), 'Europe/Berlin'), '2026-11');
+$check('range of November', Report::range('2026-11', 'UTC'), [strtotime('2026-11-01 00:00 UTC'), strtotime('2026-12-01 00:00 UTC')]);
+$check('range of February in a leap year', Report::range('2028-02', 'UTC')[1] - Report::range('2028-02', 'UTC')[0], 29 * 86400);
+$check('range follows the time zone', Report::range('2026-07', 'Europe/London'), [strtotime('2026-06-30 23:00 UTC'), strtotime('2026-07-31 23:00 UTC')]);
+$check('month label', Report::label('2026-11'), 'November 2026');
+
+// Monthly report: averages by reading, peaks, disk change, traffic and the busiest hour.
+$hour = fn (string $at, int $samples, float $cpu, float $cpuMax, int $memory, int $disk, int $rx = 0, int $tx = 0) => [
+    'bucket' => (string) strtotime("$at UTC"), 'samples' => (string) $samples, 'cpu' => $cpu, 'cpu_max' => $cpuMax,
+    'memory' => $memory, 'memory_max' => $memory * 2, 'disk' => $disk, 'rx' => $rx, 'tx' => $tx,
+];
+$month = [
+    $hour('2026-11-02 20:00', 60, 80.0, 150.0, 300, 1500, 10, 1),
+    $hour('2026-11-01 09:00', 60, 10.0, 20.0, 100, 1000, 5, 2),
+    $hour('2026-11-03 20:00', 30, 50.0, 90.0, 400, 1200),
+    $hour('2026-11-02 09:00', 30, 40.0, 60.0, 100, 1100),
+];
+$summary = Report::summarise($month, 'UTC');
+$check('average weighs each row by its readings', $summary['cpu'], 45.0); // (80 * 60 + 10 * 60 + 50 * 30 + 40 * 30) / 180
+$check('cpu peak', $summary['cpu_peak'], 150.0);
+$check('memory average', $summary['memory'], (int) round((300 * 60 + 100 * 60 + 400 * 30 + 100 * 30) / 180));
+$check('memory peak', $summary['memory_peak'], 800);
+$check('disk at the end of the month', $summary['disk'], 1200);
+$check('disk change over the month', $summary['disk_change'], 200);
+$check('traffic added up', [$summary['rx'], $summary['tx']], [15, 3]);
+$check('busiest hour', $summary['busiest'], ['hour' => 20, 'cpu' => 70.0]);
+$check('busiest hour in another time zone', Report::busiestHour($month, 'Europe/Berlin')['hour'], 21);
+$check('busiest hour tie goes to the earliest', Report::busiestHour([$hour('2026-11-01 15:00', 1, 5.0, 5.0, 1, 1), $hour('2026-11-01 03:00', 1, 5.0, 5.0, 1, 1)], 'UTC')['hour'], 3);
+$check('disk going down', Report::diskChange([$hour('2026-11-01 00:00', 1, 0, 0, 0, 900), $hour('2026-11-30 00:00', 1, 0, 0, 0, 400)]), -500);
+$check('no rows, no report', Report::summarise([], 'UTC'), null);
+$check('no rows, no busiest hour', Report::busiestHour([], 'UTC'), null);
+$check('row with no readings still counts once', Report::average([['samples' => 0, 'cpu' => 4]], 'cpu'), 4.0);
+
+echo $failed ?"$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

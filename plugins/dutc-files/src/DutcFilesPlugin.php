@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use WindingDuke77\DutcFiles\Filament\Server\Pages\DiskUsePage;
 use WindingDuke77\DutcFiles\Filament\Server\Pages\SearchText;
 use WindingDuke77\DutcFiles\Filament\Server\Pages\TrashPage;
 
@@ -30,6 +31,9 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
         'hidden_files' => 'DUTC_FILES_HIDDEN_FILES',
         'sftp_details' => 'DUTC_FILES_SFTP_DETAILS',
         'text_search' => 'DUTC_FILES_TEXT_SEARCH',
+        'save_check' => 'DUTC_FILES_SAVE_CHECK',
+        'history' => 'DUTC_FILES_HISTORY',
+        'disk_use' => 'DUTC_FILES_DISK_USE',
     ];
 
     public function getId(): string
@@ -40,7 +44,7 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
     public function register(Panel $panel): void
     {
         if ($panel->getId() === 'server') {
-            $panel->pages([TrashPage::class, SearchText::class]);
+            $panel->pages([TrashPage::class, SearchText::class, DiskUsePage::class]);
         }
     }
 
@@ -73,6 +77,12 @@ class DutcFilesPlugin implements HasPluginSettings, Plugin
                     Toggle::make('hidden_files')->label('Hidden files switch'),
                     Toggle::make('sftp_details')->label('SFTP Details'),
                     Toggle::make('text_search')->label('Search text inside files'),
+                    Toggle::make('save_check')->label('Check before save')
+                        ->helperText('Saving a .json, .yml or .yaml file that does not parse asks first, and names the mistake.'),
+                    Toggle::make('history')->label('File history')
+                        ->helperText('Keeps the last 10 versions of each file saved in the editor, with Restore.'),
+                    Toggle::make('disk_use')->label('Disk use')
+                        ->helperText('Lists the biggest folders and files under a folder.'),
                 ]),
         ];
     }

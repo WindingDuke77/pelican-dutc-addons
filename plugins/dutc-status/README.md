@@ -22,6 +22,8 @@ Full guide: [DOCS.md](DOCS.md).
   Admin, Users has a Status pages tab to allow, stop or limit one person.
 - **Alerts** to Discord, e-mail or the panel when something goes down and works again, after a wait you choose.
 - **Notices and maintenance**: post news, write updates on a problem, and plan maintenance that counts no down time.
+- **Server maintenance**: owners and admins put one server in maintenance from its Console, with a message and an end
+  time. Its rows show Maintenance, count no down time and send no alerts, and its users see a notice.
 - **Players for more games** through the Player Counter plugin, when it is on. Numbers only.
 - **A badge and a news feed** for pages without a PIN.
 

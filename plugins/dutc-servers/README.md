@@ -11,6 +11,7 @@ Full guide: [DOCS.md](DOCS.md).
   graphs with a 1 minute or 5 minute view.
 - **Change version**: reinstall with another Minecraft edition or version, from Server Details or Server Options. With
   DUTC Admin's Egg Switching, owners can also move between the eggs in a group.
+- **Backup first**: a "Make a backup first" box on Change version starts a backup before the reinstall.
 - **Favourite servers**: a star on each server, favourites first in the list.
 - **Server list tab**: each user picks whether My Servers, Others' Servers or All Servers opens first, under
   Customization on their profile.
@@ -22,6 +23,14 @@ Full guide: [DOCS.md](DOCS.md).
   details. Set by anyone who may edit the server's subusers.
 - **Crash alerts**: a panel notification and an email to the owner when a server stops on its own. Owners can turn
   them off per server on Server Details.
+- **Server notes** on Server Details: plain text that everyone on the server can read and the owner and admins can
+  change, with who changed it last.
+- **Console buttons**: up to 12 saved commands as buttons above the console, with "Ask first" for risky ones and
+  starter buttons for Minecraft, Rust and Source games.
+- **Schedule templates**: "From a template" on the Schedules page makes a daily restart, a nightly backup or a restart
+  every 12 hours as a normal Pelican schedule.
+- **Idle shutdown**: owners can have a Minecraft Java, Source or Rust server stop when nobody has been on for 10 to
+  240 minutes. The add-on asks the game itself, so no other plugin is needed.
 - **Server Splitter**: owners make a new server from part of a server's memory, disk and CPU; deleting it gives them
   back. Off until an admin turns it on in Admin, Server Splitter (allowed eggs, minimum sizes, how many per server).
 - **Backup Explorer**: browse a backup's files and restore one file or folder to the live server. Works with Wings and
@@ -29,7 +38,7 @@ Full guide: [DOCS.md](DOCS.md).
 
 ## Settings
 Admin, Plugins, DUTC Servers, Settings turns each part on or off, including the extras that use other add-ons and
-plugins (DUTC Network, Player Counter, DUTC Admin), and sets the Backup Explorer's file limit.
+plugins (DUTC Network, Player Counter, DUTC Admin, DUTC Status), and sets the Backup Explorer's file limit.
 
 ## Install
 Admin, Plugins, Import, pick `dutc-servers.zip`, then Install.

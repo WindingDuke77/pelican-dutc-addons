@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use WindingDuke77\DutcGames\Filament\Server\Pages\ModLibrary;
 use WindingDuke77\DutcGames\Filament\Server\Pages\Workshop;
 use WindingDuke77\DutcGames\Games;
+use WindingDuke77\DutcGames\Services\BackupFirst;
 use WindingDuke77\DutcGames\Services\CurseForge;
 use WindingDuke77\DutcGames\Services\FiveM;
 use WindingDuke77\DutcGames\Services\LuaScanner;
@@ -174,6 +175,13 @@ $check('script changed in the same second', ModLibrary::scriptUpdated($installed
 $check('not installed', ModLibrary::scriptUpdated($installedAt, null), false);
 $check('no change time', ModLibrary::scriptUpdated(null, $installedAt), false);
 $check('empty script is not usable', ModRunner::usable("  \n"), false);
+
+// Backup first: only with permission and a free slot.
+$check('backup: free slot', BackupFirst::refusal(true, 3, 2), null);
+$check('backup: no slots', is_string(BackupFirst::refusal(true, 0, 0)), true);
+$check('backup: all slots used', is_string(BackupFirst::refusal(true, 3, 3)), true);
+$check('backup: more used than the limit', is_string(BackupFirst::refusal(true, 2, 5)), true);
+$check('backup: no permission', is_string(BackupFirst::refusal(false, 3, 0)), true);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

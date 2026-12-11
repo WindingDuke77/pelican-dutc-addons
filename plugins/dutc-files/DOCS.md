@@ -1,7 +1,7 @@
 # DUTC Files guide
 
 DUTC Files adds extras to the server file manager: a trash you can restore from, Git clone and pull, Quick Access
-stars, a folder tree, folder upload, a hidden files switch and SFTP details. Needs Pelican 1.0.0-rc.4 or a later 1.x.
+stars, a folder tree, folder upload, a hidden files switch, SFTP details, file history and disk use. Needs Pelican 1.0.0-rc.4 or a later 1.x.
 It works on its own, with any theme.
 
 ## Install, update and uninstall
@@ -12,7 +12,8 @@ It works on its own, with any theme.
 To update, import the newer zip the same way.
 
 - The trash is cleaned every hour by the panel's scheduler, so the panel's cron job must be running.
-- Uninstalling drops the add-on's own tables: the stars, the saved Git sources and the list of what is in each trash.
+- Uninstalling drops the add-on's own tables: the stars, the saved Git sources, the list of what is in each trash and
+  the file history.
   The `.dutc-trash` folder on each server is not removed, so empty each trash first if you want that space back.
 
 ## Settings
@@ -31,6 +32,9 @@ shown, and Pelican's own file manager works as usual.
 | Hidden files switch | `DUTC_FILES_HIDDEN_FILES` | On | Shows the Hidden files button. |
 | SFTP Details | `DUTC_FILES_SFTP_DETAILS` | On | Shows the SFTP Details button. |
 | Search text inside files | `DUTC_FILES_TEXT_SEARCH` | On | Shows the Search text button. |
+| Check before save | `DUTC_FILES_SAVE_CHECK` | On | Saving a .json, .yml or .yaml file that does not parse asks first. Off: the editor saves as Pelican does. |
+| File history | `DUTC_FILES_HISTORY` | On | Keeps the last 10 versions of each file saved in the editor, and shows the History button. Off: nothing is kept and the button is gone. Versions already kept stay in the database. |
+| Disk use | `DUTC_FILES_DISK_USE` | On | Shows the Disk use button and page. |
 
 - With the trash off, files already in the trash can still be restored. The Trash button stays until it is empty.
 - A new number of days applies to files deleted from then on. Files already in the trash keep their date.
@@ -50,13 +54,17 @@ permissions. A subuser needs these:
 | `file.create` and `file.delete` | Git Pull, because the old copy goes to the trash. |
 | `file.sftp` | SFTP Details. |
 | `file.read` | Search text. |
+| `file.read` | Disk use. |
+| `file.read` | The History button in the editor, and the text of each version. |
+| `file.update` | Restore in History. |
 
 New File, New Folder and Download from URL are Pelican's own buttons and keep Pelican's own permission checks.
 
 ## The file list toolbar
 
 The add-on changes the file list page only. Its toolbar holds Hidden files, the New menu (New File, New Folder, Upload
-folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash, Search text and the search box.
+folder, Download from URL), Pelican's upload button, SFTP Details, Git, Trash, Search text, Disk use and the search
+box.
 
 - Upload folder: click New, Upload folder, and pick a folder. It goes into the folder you are in, through Pelican's
   own uploader, with its sub-folders.
@@ -121,6 +129,44 @@ The search looks in the folder you are in and the folders below it, up to 8 leve
   all of them. Stars are kept per user and per server.
 - The Folders box is a tree of the server's folders. Click the arrow to open a folder and its name to go there.
 
+## Check before save
+
+When you save a `.json`, `.yml` or `.yaml` file in the editor, the panel checks that it still parses. A file that
+parses saves as usual. One that does not is not saved yet. A box names the mistake, with the line number when it is
+known. Click Cancel to go back and fix it, or Save anyway to save it as it is. Empty files and other file types save
+without a check. YAML tags such as `!secret` are allowed.
+
+## File history
+
+Each time you save a file in the editor, the panel keeps the text it had before. The last 10 versions of each file
+are kept in the panel database.
+
+1. Open the file in the editor, then click History at the top.
+2. The list shows each version with when it was saved over, who saved, and its size. The newest is first.
+3. Click a version to see its text below the list.
+4. To go back to it, click Restore. What the file holds now is kept as a version first, so a restore can be undone
+   the same way. The editor then reloads with the restored text. Unsaved changes in the editor are lost.
+
+Good to know:
+
+- Only saves in the panel's editor are kept. Uploads, SFTP and the game itself do not make versions.
+- Files over 1 MiB, binary files and empty files are not kept. A save that changes nothing does not make a version.
+- Each restore is written to the audit log.
+- Deleting a server deletes its file history.
+
+## Disk use
+
+Disk use shows what takes up space in a folder.
+
+1. Open the folder in the file list, then click Disk use in the toolbar.
+2. The page counts the files in that folder and the folders below it. This can take a few seconds.
+3. It lists the 20 biggest folders and the 20 biggest files, biggest first. A folder's size counts everything inside
+   it, at any depth. Click a folder to open it. Click a file to open the folder it is in.
+
+The count is kept for 2 minutes per folder, so reloading the page is quick. It walks up to 12 levels deep, reads up to
+50,000 files and folders, and stops after 30 seconds. When it stops early, the page says so and the sizes count only
+what was read. Open a smaller folder to see more. Links are not followed. The trash counts too.
+
 ## Troubleshooting
 
 | Message | What to do |
@@ -138,6 +184,10 @@ The search looks in the folder you are in and the folders below it, up to 8 leve
 | "Folder names can use letters, numbers, dots, dashes and underscores." | Change the Folder name. |
 | "That path is too long to star" | Quick Access keeps paths up to 700 characters. |
 | "Close a folder first" | The tree keeps up to 40 folders open. |
+| "This file has a mistake" | Fix the line it names, then save. If the game reads the file anyway, click Save anyway. |
+| "No older versions yet" | Versions are made when the file is saved in the editor. Save it once, and the next save keeps the version before. |
+| "Could not restore that version" | The node did not answer. Try again in a moment. The file was not changed. |
+| "Could not count the files" | The node did not answer. Reload the page to try again. |
 
 ## Known limits
 
@@ -150,3 +200,6 @@ The search looks in the folder you are in and the folders below it, up to 8 leve
 - The folder tree goes nine folders deep.
 - Search text reads up to 400 files and shows up to 200 matches, and stops after 45 seconds. Search a smaller folder
   when it says it stopped. The node reads each file one at a time, so a big folder is slow.
+- File history keeps versions of saves in the editor only, and only files up to 1 MiB.
+- Disk use adds up file sizes from the node's folder listing. That can differ a little from the disk use the panel
+  shows for the server.

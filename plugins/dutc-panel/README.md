@@ -17,14 +17,17 @@ Full guide: [DOCS.md](DOCS.md).
 - **Single Sign-On**: lets a billing system such as WHMCS send clients straight into the panel. It asks the
   Application API for a one-use link (`POST /api/application/dutc/sso` with a key that has `dutc_sso`), then sends
   the client there. Off by default; admin accounts are left out unless you allow them.
+- **2FA rules**: make admins or everyone turn on two-factor sign-in, with a grace period, a banner, reminder e-mails
+  7 days and 1 day before the end, and a 2FA Report page. Then users can only open their profile until it is on.
+  Groups that Pelican's own "2FA required" setting covers are left to Pelican.
 
 ## Permissions
 Branding, Theming and Single Sign-On follow Pelican's `view settings` and `update settings`. Email Templates and
-Emails use the role permissions `dutc_email_template` and `dutc_email`.
+Emails use the role permissions `dutc_email_template` and `dutc_email`. The 2FA Report needs `viewList user`.
 
 ## Settings
 Admin, Plugins, DUTC Panel, Settings turns Branding, Theming, Single Sign-On, e-mail templates and the e-mail log on
-or off, and sets how long the log is kept. Saved data is kept while a part is off.
+or off, sets how long the log is kept, and sets the 2FA rules. Saved data is kept while a part is off.
 
 ## Install
 Admin, Plugins, Import, pick `dutc-panel.zip`, then Install.
