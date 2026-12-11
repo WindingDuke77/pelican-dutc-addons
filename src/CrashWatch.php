@@ -90,6 +90,7 @@ class CrashWatch
 
         if ($stoppedByHand
             || !$server->user
+            || self::inMaintenance($server)
             || DB::table('dutc_servers_crash_optout')->where('server_id', $server->id)->exists()
             // add() only stores when the key is missing, so two alerts within the gap cannot both get through.
             || !cache()->add("dutc-servers.crash-alerted.$server->id", true, self::GAP)) {
@@ -100,6 +101,28 @@ class CrashWatch
             $server->user->notify(new ServerStopped($server, $restarted));
         } catch (Throwable $exception) {
             report($exception);
+        }
+    }
+
+    /**
+     * DUTC Status has this server in maintenance, and that extra is on. Without DUTC Status nothing is skipped.
+     * Its provider is checked too: Pelican autoloads add-ons that are disabled, and their tables may be gone.
+     */
+    private static function inMaintenance(Server $server): bool
+    {
+        $maintenance = 'WindingDuke77\DutcStatus\Maintenance';
+        if (!config('dutc-servers.status_maintenance') || !class_exists($maintenance)
+            || !app()->providerIsLoaded('WindingDuke77\DutcStatus\Providers\DutcStatusPluginProvider')) {
+            return false;
+        }
+
+        try {
+            return (bool) $maintenance::active($server);
+        } catch (Throwable $exception) {
+            // An alert too many beats none.
+            report($exception);
+
+            return false;
         }
     }
 

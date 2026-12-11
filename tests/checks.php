@@ -1,12 +1,19 @@
 <?php
 
-// Checks for DUTC Servers' own rules: split maths, tar reading, the paths a restore may write to and crash alerts.
+// Checks for DUTC Servers' own rules: split maths, tar reading, the paths a restore may write to, crash alerts,
+// game detection, the player queries, idle shutdown and schedule templates.
 // Runs against a Pelican install's autoloader with this plugin's code, as deploy.sh runs tests/run.php:
 //   php plugins/dutc-servers/tests/checks.php /var/www/pelican
 
 use WindingDuke77\DutcServers\Backups\BackupFiles;
 use WindingDuke77\DutcServers\Backups\TarReader;
+use WindingDuke77\DutcServers\BackupFirst;
 use WindingDuke77\DutcServers\CrashWatch;
+use WindingDuke77\DutcServers\Games;
+use WindingDuke77\DutcServers\IdleWatch;
+use WindingDuke77\DutcServers\Query\MinecraftPing;
+use WindingDuke77\DutcServers\Query\SourceQuery;
+use WindingDuke77\DutcServers\ScheduleTemplates;
 use WindingDuke77\DutcServers\Splitter;
 
 $panel = rtrim($argv[1] ?? '/var/www/pelican', '/');
@@ -28,6 +35,13 @@ $throws = function (string $name, callable $work) use (&$failed): void {
     } catch (Throwable) {
     }
 };
+
+// Backup first: only with permission and a free slot.
+$check('backup: free slot', BackupFirst::refusal(true, 3, 2), null);
+$check('backup: no slots', is_string(BackupFirst::refusal(true, 0, 0)), true);
+$check('backup: all slots used', is_string(BackupFirst::refusal(true, 3, 3)), true);
+$check('backup: more used than the limit', is_string(BackupFirst::refusal(true, 2, 5)), true);
+$check('backup: no permission', is_string(BackupFirst::refusal(false, 3, 0)), true);
 
 // Splitting: both servers keep the minimums, unlimited memory or disk refuses, unlimited CPU is shared.
 $min = ['memory' => 512, 'disk' => 1024, 'cpu' => 50];
@@ -169,6 +183,82 @@ $check('crash: node silent', $judge($kept('running'), null), [$kept(null), null]
 $check('crash: back from a silent node', $judge($kept(null), 'offline'), [$kept('offline'), null]);
 $check('crash: busy', $judge($kept('running'), 'offline', true), [$kept('offline'), null]);
 $check('crash: busy drops a held stop', $judge($kept('offline', 1000), 'offline', true, 1120), [$kept('offline'), null]);
+
+// Games: which eggs get starter buttons and idle shutdown, told from the name and tags.
+foreach ([
+    'Vanilla Minecraft' => 'minecraft', 'Paper' => 'minecraft', 'Purpur' => 'minecraft', 'Forge Minecraft' => 'minecraft',
+    'NeoForge' => 'minecraft', 'Fabric' => 'minecraft', 'Rust' => 'rust', 'Rust (Oxide)' => 'rust', "Garry's Mod" => 'source',
+    'Counter-Strike 2' => 'source', 'Counter-Strike: Global Offensive' => 'source', 'Team Fortress 2' => 'source',
+    'Bedrock' => null, 'Minecraft Bedrock' => null, 'PocketMine-MP' => null, 'Velocity' => null, 'Terraria' => null, 'Trust me' => null,
+] as $egg => $kind) {
+    $check("game kind of $egg", Games::kind($egg), $kind);
+}
+$check('game kind from a tag', Games::kind('My Modpack', ['Minecraft']), 'minecraft');
+$check('protocols', [Games::protocol('minecraft'), Games::protocol('rust'), Games::protocol('source'), Games::protocol(null)], ['slp', 'a2s', 'a2s', null]);
+$check('starter buttons: minecraft', array_column(Games::starterButtons('minecraft'), 'command'), ['save-all', 'list', 'whitelist reload']);
+$check('starter buttons: rust', array_column(Games::starterButtons('rust'), 'command'), ['server.save', 'status']);
+$check('starter buttons: source', array_column(Games::starterButtons('source'), 'command'), ['status']);
+$check('starter buttons: other', Games::starterButtons(null), []);
+
+// Server List Ping: VarInts, the request bytes, and the answer read back whole, in parts and when damaged.
+$check('varint 0', MinecraftPing::varInt(0), "\x00");
+$check('varint 300', MinecraftPing::varInt(300), "\xAC\x02");
+$check('varint -1', MinecraftPing::varInt(-1), "\xFF\xFF\xFF\xFF\x0F");
+$offset = 0;
+$check('read varint', [MinecraftPing::readVarInt("\xAC\x02\x05", $offset), $offset], [300, 2]);
+$offset = 0;
+$check('read varint cut off', MinecraftPing::readVarInt("\xAC", $offset), null);
+$offset = 0;
+$check('read varint too long', MinecraftPing::readVarInt(str_repeat("\xFF", 6), $offset), null);
+$check('slp request', bin2hex(MinecraftPing::request('mc.example', 25565)), '1100' . 'ff05' . '0a' . bin2hex('mc.example') . '63dd' . '01' . '0100');
+$status = fn (string $json) => MinecraftPing::varInt(strlen(MinecraftPing::varInt(strlen($json)) . $json) + 1) . "\x00" . MinecraftPing::varInt(strlen($json)) . $json;
+$answer = $status('{"version":{"name":"1.21.4","protocol":769},"players":{"max":20,"online":3},"description":"hi","favicon":"data:' . str_repeat('x', 300) . '"}');
+$check('slp players', MinecraftPing::parse($answer), 3);
+$check('slp nobody on', MinecraftPing::parse($status('{"players":{"max":20,"online":0}}')), 0);
+$check('slp waits for the rest', MinecraftPing::parse(substr($answer, 0, 100)), null);
+$check('slp no players field', MinecraftPing::parse($status('{"description":"hi"}')), null);
+$check('slp not json', MinecraftPing::parse($status('nope')), null);
+$check('slp wrong packet', MinecraftPing::parse("\x02\x01\x00"), null);
+$check('slp nothing', MinecraftPing::parse(''), null);
+
+// A2S_INFO: the request, a challenge sent back, and the info answer with bots left out.
+$check('a2s request', SourceQuery::request(), "\xFF\xFF\xFF\xFFTSource Engine Query\x00");
+$check('a2s request with challenge', SourceQuery::request("\x01\x02\x03\x04"), "\xFF\xFF\xFF\xFFTSource Engine Query\x00\x01\x02\x03\x04");
+$check('a2s challenge', SourceQuery::parse("\xFF\xFF\xFF\xFFA\x01\x02\x03\x04"), ['challenge' => "\x01\x02\x03\x04"]);
+$info = fn (int $players, int $bots) => "\xFF\xFF\xFF\xFFI\x11" . "My server\0" . "gm_construct\0" . "garrysmod\0" . "Garry's Mod\0" . "\xA0\x0F" . chr($players) . chr(24) . chr($bots) . "dl\x00\x01";
+$check('a2s players', SourceQuery::parse($info(5, 0)), ['players' => 5]);
+$check('a2s bots left out', SourceQuery::parse($info(6, 2)), ['players' => 4]);
+$check('a2s nobody on', SourceQuery::parse($info(0, 0)), ['players' => 0]);
+$check('a2s cut off', SourceQuery::parse(substr($info(5, 0), 0, 30)), null);
+$check('a2s short challenge', SourceQuery::parse("\xFF\xFF\xFF\xFFA\x01"), null);
+$check('a2s other answer', SourceQuery::parse("\xFF\xFF\xFF\xFFm..."), null);
+$check('a2s split packet', SourceQuery::parse("\xFE\xFF\xFF\xFFI..."), null);
+$check('a2s bare header', SourceQuery::parse("\xFF\xFF\xFF\xFFI"), null);
+
+// Idle shutdown: empty for the whole wait in a row, a player resets it, a failed query changes nothing.
+$check('idle: first empty look', IdleWatch::decide(null, 0, 1000, 600), [1000, false]);
+$check('idle: still waiting', IdleWatch::decide(1000, 0, 1540, 600), [1000, false]);
+$check('idle: waited long enough', IdleWatch::decide(1000, 0, 1600, 600), [null, true]);
+$check('idle: a player resets it', IdleWatch::decide(1000, 2, 1600, 600), [null, false]);
+$check('idle: failed query keeps the count', IdleWatch::decide(1000, null, 1600, 600), [1000, false]);
+$check('idle: failed query never starts it', IdleWatch::decide(null, null, 1600, 600), [null, false]);
+$check('idle: allocation ip', IdleWatch::host('203.0.113.5', 'node.example'), '203.0.113.5');
+$check('idle: every address uses the node', IdleWatch::host('0.0.0.0', 'node.example'), 'node.example');
+
+// Schedule templates: which are offered, and their cron fields.
+$check('templates: all', array_keys(ScheduleTemplates::available(3, true, true)), ['daily_restart', 'nightly_backup', 'restart_12h']);
+$check('templates: no backup slots', array_keys(ScheduleTemplates::available(0, true, true)), ['daily_restart', 'restart_12h']);
+$check('templates: no restart permission', array_keys(ScheduleTemplates::available(3, false, true)), ['nightly_backup']);
+$check('templates: nothing allowed', ScheduleTemplates::available(3, false, false), []);
+$check('templates: backup says how many', ScheduleTemplates::available(5, false, true)['nightly_backup'], 'Backup every night, keep the newest 5');
+$cron = fn (string $minute, string $hour) => ['cron_minute' => $minute, 'cron_hour' => $hour, 'cron_day_of_month' => '*', 'cron_month' => '*', 'cron_day_of_week' => '*'];
+$check('cron: daily restart', ScheduleTemplates::cron('daily_restart', '04:30'), $cron('30', '4'));
+$check('cron: with seconds', ScheduleTemplates::cron('daily_restart', '23:05:00'), $cron('5', '23'));
+$check('cron: nightly backup', ScheduleTemplates::cron('nightly_backup', '00:00'), $cron('0', '0'));
+$check('cron: every 12 hours', ScheduleTemplates::cron('restart_12h'), $cron('0', '*/12'));
+$check('cron: daily needs a time', ScheduleTemplates::cron('daily_restart'), null);
+$check('cron: bad time', ScheduleTemplates::cron('daily_restart', '24:00'), null);
+$check('cron: unknown template', ScheduleTemplates::cron('weekly', '04:00'), null);
 
 echo $failed ? "$failed check(s) failed\n" : "all checks passed\n";
 exit($failed ? 1 : 0);

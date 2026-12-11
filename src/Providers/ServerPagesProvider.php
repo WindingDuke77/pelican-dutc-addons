@@ -66,6 +66,15 @@ class ServerPagesProvider extends ServiceProvider
                 .dutc-details-columns { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
                 .dutc-details-name { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; font-weight: 500; }
                 .dutc-details-switch { display: flex; align-items: center; gap: 12px; font-size: 14px; cursor: pointer; }
+                .dutc-details-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+                .dutc-details-minutes { width: 11rem; }
+                .dutc-details-error { margin-top: 6px; font-size: 13px; color: var(--danger-500, #ef4444); }
+                .dutc-details-notes-form { display: grid; gap: 8px; }
+                .dutc-details-notes-box { display: block; width: 100%; min-height: 6rem; padding: 8px 12px; border: 0; background: transparent; color: inherit; font-size: 14px; resize: vertical; outline: none; }
+                .dutc-details-notes-bar { display: flex; justify-content: flex-end; }
+                .dutc-details-notes { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+                .dutc-details-notes-meta { margin-top: 8px; font-size: 12px; opacity: .7; }
+                .dutc-console-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
                 .dutc-details-link { font-size: 13px; font-weight: 400; color: var(--primary-400, #60a5fa); }
                 .dutc-details-list { display: grid; gap: 10px; margin: 0; }
                 .dutc-details-list > div { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }

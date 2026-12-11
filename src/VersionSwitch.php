@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -45,13 +46,16 @@ final class VersionSwitch
             ->authorize(fn () => ($s = $server()) && user()?->can(SubuserPermission::StartupUpdate, $s) && user()?->can(SubuserPermission::SettingsReinstall, $s))
             ->modalHeading('Switch edition or version')
             ->modalDescription('The server is reinstalled with the edition and version you pick. Worlds and config files stay, but mods and plugins may not work on another edition or version, so make a backup first. The server must be stopped.')
-            ->fillForm(fn () => ['egg_id' => $server()?->egg_id, 'version' => $server() ? $switch->versionValue($server()) : null])
+            // fillForm skips the fields' own defaults, so the backup box's starting value is set here too.
+            ->fillForm(fn () => ['egg_id' => $server()?->egg_id, 'version' => $server() ? $switch->versionValue($server()) : null,
+                'backup_first' => BackupFirst::offered($server()) && BackupFirst::refusalFor($server()) === null])
             ->schema(fn () => [
                 Select::make('egg_id')->label('Edition')->options($server() ? $switch->allowedEggs($server())->all() : [])->required()->native(false),
                 TextInput::make('version')->label('Version')->helperText('For example 1.21.4, or latest. Leave empty to keep the egg\'s default.')->regex('/^[A-Za-z0-9._-]{1,32}$/'),
+                ...BackupFirst::fields($server()),
             ])
             ->modalSubmitActionLabel('Reinstall with this version')
-            ->action(fn (array $data) => $switch->change($server(), (int) $data['egg_id'], (string) ($data['version'] ?? '')));
+            ->action(fn (array $data) => $switch->change($server(), (int) $data['egg_id'], (string) ($data['version'] ?? ''), !empty($data['backup_first'])));
     }
 
     /** Admin-level control here: Root Admin, or an admin role allowed to edit servers on this server's node. */
@@ -112,7 +116,7 @@ final class VersionSwitch
             : null;
     }
 
-    public function change(?Server $server, int $eggId, string $version): void
+    public function change(?Server $server, int $eggId, string $version, bool $backupFirst = false): void
     {
         if (!$server) {
             return;
@@ -140,6 +144,16 @@ final class VersionSwitch
             Notification::make()->title('Nothing was changed')->body($problem)->warning()->persistent()->send();
 
             return;
+        }
+
+        if ($backupFirst && config('dutc-servers.backup_first')) {
+            try {
+                BackupFirst::make($server, 'Before version change');
+            } catch (RuntimeException $exception) {
+                Notification::make()->title('Backup first')->body($exception->getMessage())->warning()->persistent()->send();
+
+                return;
+            }
         }
 
         try {

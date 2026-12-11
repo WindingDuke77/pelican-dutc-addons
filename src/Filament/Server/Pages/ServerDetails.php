@@ -16,6 +16,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
 use WindingDuke77\DutcServers\Filament\Server\Widgets\UsageChart;
+use WindingDuke77\DutcServers\Games;
+use WindingDuke77\DutcServers\IdleWatch;
 use WindingDuke77\DutcNetwork\Providers\DutcNetworkPluginProvider;
 use WindingDuke77\DutcNetwork\Subdomains\ServerAddress;
 use WindingDuke77\DutcServers\VersionSwitch;
@@ -38,6 +40,15 @@ class ServerDetails extends Page
     /** The owner's crash alerts switch for this server (DUTC Servers' crash alerts). */
     public bool $crashAlerts = true;
 
+    /** Server notes, plain text. */
+    public string $notes = '';
+
+    /** Idle shutdown: on or off, and after how many empty minutes. */
+    public bool $idleOn = false;
+
+    /** Typed loosely so a cleared box reaches the check below instead of failing. */
+    public int|string|null $idleMinutes = 30;
+
     public static function getNavigationLabel(): string
     {
         return 'Server Details';
@@ -55,7 +66,65 @@ class ServerDetails extends Page
 
     public function mount(): void
     {
-        $this->crashAlerts = !DB::table('dutc_servers_crash_optout')->where('server_id', $this->server()->id)->exists();
+        $id = $this->server()->id;
+        $this->crashAlerts = !DB::table('dutc_servers_crash_optout')->where('server_id', $id)->exists();
+
+        if (config('dutc-servers.notes')) {
+            $this->notes = (string) DB::table('dutc_servers_notes')->where('server_id', $id)->value('notes');
+        }
+        if ($this->canSwitchIdle()) {
+            $minutes = DB::table('dutc_servers_idle')->where('server_id', $id)->value('minutes');
+            [$this->idleOn, $this->idleMinutes] = [$minutes !== null, (int) ($minutes ?? 30)];
+        }
+    }
+
+    /** Everyone who can open the page reads the notes; the owner and admins change them. */
+    private function canEditNotes(): bool
+    {
+        $server = $this->server();
+
+        return config('dutc-servers.notes') && (user()?->id === $server->owner_id || (bool) user()?->can('update', $server));
+    }
+
+    public function saveNotes(): void
+    {
+        abort_unless($this->canEditNotes(), 403);
+        $this->validate(['notes' => ['nullable', 'string', 'max:5000']], ['notes.max' => 'Notes can be up to 5000 characters.']);
+
+        DB::table('dutc_servers_notes')->upsert(
+            [['server_id' => $this->server()->id, 'notes' => trim($this->notes), 'updated_by' => user()?->id, 'created_at' => now(), 'updated_at' => now()]],
+            ['server_id'],
+            ['notes', 'updated_by', 'updated_at'],
+        );
+
+        Notification::make()->title('Notes saved')->success()->send();
+    }
+
+    /** The owner only, while an admin has it on, for games the add-on can ask how many players are on. */
+    private function canSwitchIdle(): bool
+    {
+        $server = $this->server();
+
+        return config('dutc-servers.idle_shutdown') && user()?->id === $server->owner_id
+            && Games::protocol(Games::kind((string) $server->egg?->name, (array) $server->egg?->tags)) !== null;
+    }
+
+    public function saveIdle(): void
+    {
+        abort_unless($this->canSwitchIdle(), 403);
+        $this->validate(['idleMinutes' => ['required', 'integer', 'min:' . IdleWatch::MIN, 'max:' . IdleWatch::MAX]], [
+            'idleMinutes.*' => 'Pick from ' . IdleWatch::MIN . ' to ' . IdleWatch::MAX . ' minutes.',
+        ]);
+
+        $id = $this->server()->id;
+        $this->idleMinutes = (int) $this->idleMinutes;
+        $this->idleOn
+            ? DB::table('dutc_servers_idle')->upsert([['server_id' => $id, 'minutes' => $this->idleMinutes, 'created_at' => now(), 'updated_at' => now()]], ['server_id'], ['minutes', 'updated_at'])
+            : DB::table('dutc_servers_idle')->where('server_id', $id)->delete();
+        // The empty count starts again with the new setting.
+        cache()->forget("dutc-servers.idle.$id");
+
+        Notification::make()->title($this->idleOn ? "Stops after $this->idleMinutes empty minutes" : 'Idle shutdown off')->success()->send();
     }
 
     /** Alerts go to the owner only, so only the owner switches them, and only while an admin has them on. */
@@ -87,6 +156,13 @@ class ServerDetails extends Page
         return [
             'server' => $server,
             'crashSwitch' => $this->canSwitchCrashAlerts(),
+            'notesShown' => (bool) config('dutc-servers.notes'),
+            'notesEditable' => $this->canEditNotes(),
+            'notesChanged' => config('dutc-servers.notes') ? DB::table('dutc_servers_notes')
+                ->leftJoin('users', 'users.id', '=', 'dutc_servers_notes.updated_by')
+                ->where('dutc_servers_notes.server_id', $server->id)
+                ->first(['users.username', 'dutc_servers_notes.updated_at']) : null,
+            'idleSwitch' => $this->canSwitchIdle(),
             'limits' => [
                 'CPU' => $server->cpu > 0 ? $server->cpu . ' %' : 'Unlimited',
                 'Memory' => $limit((int) $server->memory),

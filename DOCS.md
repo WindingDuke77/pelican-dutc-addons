@@ -1,7 +1,8 @@
 # DUTC Servers guide
 
 DUTC Servers adds server pages and tools to Pelican: Server Details, Change version, favourite servers, a Kill button
-that is always there, boxes on the backup and subuser lists, Reduced logging, Server Splitter and Backup Explorer.
+that is always there, boxes on the backup and subuser lists, Reduced logging, crash alerts, server notes, console
+buttons, schedule templates, idle shutdown, Server Splitter and Backup Explorer.
 
 Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own and with any theme. Some extras use other add-ons:
 
@@ -9,13 +10,15 @@ Needs Pelican 1.0.0-rc.4 or a later 1.x. It works on its own and with any theme.
 - DUTC Network gives Server Details a domain as the address, and a "Primary domain" button.
 - The Player Counter plugin gives Server Details the hostname, map and players.
 - DUTC Admin's Egg Switching adds its egg groups to Change version.
+- DUTC Status keeps crash alerts quiet while it shows a server in maintenance.
 
 ## Install, update and uninstall
 
 Go to Admin, Plugins, Import, pick `dutc-servers.zip`, then press Install. To update, import the newer zip.
 
 Uninstalling drops the add-on's tables: favourites, the record of split servers, the Game names of backups, the
-Reduced logging choices and the servers with crash alerts turned off. Servers that were split stay as ordinary servers, but deleting one no longer gives its share
+Reduced logging choices, the servers with crash alerts turned off, server notes, console buttons and idle shutdown
+choices. Schedules made from a template are Pelican's own and stay. Servers that were split stay as ordinary servers, but deleting one no longer gives its share
 back. Delete them first if you want the memory, disk and CPU returned.
 
 ## Settings
@@ -29,16 +32,22 @@ Saving shows "Settings saved".
 | Kill button always on the console | `DUTC_SERVERS_KILL` | On | Adds Kill to the console page. |
 | Server Details page | `DUTC_SERVERS_DETAILS` | On | Shows the Server Details page. |
 | Change version | `DUTC_SERVERS_VERSION_SWITCH` | On | Shows the Change version button. |
+| Backup first on Change version | `DUTC_SERVERS_BACKUP_FIRST` | On | Offers to back up the server before the version changes. See Backup first. |
 | Backup and subuser extras | `DUTC_SERVERS_LIST_EXTRAS` | On | The boxes, the Game, 2FA and Last active columns, the audit log by day. |
 | Reduced logging per subuser | `DUTC_SERVERS_REDUCED_LOGGING` | On | Shows the Reduced logging switch on the subuser list. |
 | Backup Explorer | `DUTC_SERVERS_BACKUP_EXPLORER` | On | Lets users browse and restore from backups. |
 | Crash alerts | `DUTC_SERVERS_CRASH_ALERTS` | On | Tells a server's owner when it stops on its own. See Crash alerts. |
 | Users pick the server list tab that opens first | `DUTC_SERVERS_LIST_TAB` | On | A choice on each user's profile, under Customization. See Server list tab. |
+| Server notes | `DUTC_SERVERS_NOTES` | On | A notes box on Server Details. See Server notes. |
+| Saved console commands | `DUTC_SERVERS_CONSOLE_BUTTONS` | On | Buttons above the console that send a saved command. See Console buttons. |
+| Schedule templates | `DUTC_SERVERS_SCHEDULE_TEMPLATES` | On | "From a template" on the Schedules page. See Schedule templates. |
+| Idle shutdown | `DUTC_SERVERS_IDLE_SHUTDOWN` | On | Owners can have a server stop when nobody is on. See Idle shutdown. |
 | Server Splitter | `DUTC_SPLITTER_ENABLED` | Off | Turns splitting on. Same switch as "Allow splitting" below. |
 | Backup Explorer: most files a backup may list | `DUTC_EXPLORER_MAX_ENTRIES` | 100000 | From 1000 to 1000000. Bigger backups are not listed. |
 | Primary domain as the address on Server Details | `DUTC_SERVERS_DOMAINS` | On | Needs DUTC Network enabled. |
 | Hostname, map and players on Server Details | `DUTC_SERVERS_PLAYERS` | On | Needs the Player Counter plugin enabled. |
 | Egg switching groups in Change version | `DUTC_SERVERS_SWITCH_GROUPS` | On | Needs DUTC Admin enabled. |
+| No crash alerts while DUTC Status shows maintenance | `DUTC_SERVERS_STATUS_MAINTENANCE` | On | Needs DUTC Status enabled. |
 
 The limits for splitting are set in Admin, Server Splitter:
 
@@ -74,6 +83,11 @@ Pelican's own subuser permissions that the pages and buttons check:
 | Version line on Server Details | `startup.read` |
 | Change version | `startup.update` and `settings.reinstall` |
 | Kill | `control.stop` |
+| Read server notes | None beyond access to the server |
+| Change server notes | Only the server's owner and admins |
+| Use and manage console buttons | `control.console` |
+| "From a template" on Schedules | `schedule.create`, plus `control.restart` for the restart ones and `backup.create` for the backup one |
+| Idle shutdown on Server Details | Only the server's owner sees it |
 | Boxes above the backup list | `backup.read` |
 | Boxes above the subuser list | `user.read` |
 | Reduced logging switch | `user.update` |
@@ -114,15 +128,87 @@ The owner can turn alerts off for one server: open Server Details and untick "Te
 own" under Crash alerts. Subusers do not get alerts and do not see the switch. An admin turns alerts off for every
 server with the Crash alerts setting.
 
+With DUTC Status enabled, a server it shows as in maintenance gets no alert, as long as "No crash alerts while DUTC
+Status shows maintenance" is on. Without DUTC Status, alerts work as above.
+
+## Server notes
+
+Server Details has a Notes box for anything worth knowing about the server: who runs it, what was changed, what not
+to touch. It is plain text, up to 5000 characters.
+
+1. Open Server Details.
+2. Type in the Notes box.
+3. Press Save. You see "Notes saved".
+
+Everyone with access to the server can read the notes. Only the owner and admins can change them. Under the box it
+says who last changed them and when.
+
+## Console buttons
+
+Buttons above the console send a saved command, as if it was typed. Each is written to the audit log like a typed
+command. A server has up to 12.
+
+1. Open the console and press "Console buttons".
+2. Press "Add a button", then fill in Label and Command, for example "Save world" and `save-all`. Tick "Ask first"
+   for a command that needs a second look, such as `stop`.
+3. Press Save. You see "Console buttons saved".
+
+To change or remove a button, open "Console buttons" again, change it or press its delete button, then Save. A server
+with no buttons yet starts with a few for its game: Minecraft gets `save-all`, `list` and `whitelist reload`, Rust
+gets `server.save` and `status`, and Source games get `status`. Remove the ones you do not want before you save.
+
+Pressing a button sends the command at once, or after "Send" for an "Ask first" button. It only works while the server
+is running. Anyone with Pelican's `control.console` permission can use and manage the buttons.
+
+## Schedule templates
+
+Pelican's Schedules page gets "From a template". It makes a normal schedule with its task, so you can edit it
+afterwards like any schedule.
+
+1. Open Schedules and press "From a template".
+2. Pick a Template. For the daily ones, pick a Time (in your timezone).
+3. Press "Make schedule".
+
+| Template | What it makes |
+|---|---|
+| Restart every day at a time you pick | A restart at that time each day. It only runs while the server is online. |
+| Backup every night, keep the newest N | A backup at that time each night. N is the server's backup limit: when all slots are used, Pelican deletes the oldest backup that is not locked. Not offered when the server has no backup slots. |
+| Restart every 12 hours | A restart at midnight and midday. It only runs while the server is online. |
+
+It needs Pelican's `schedule.create` permission, and the permission for the task: `control.restart` or
+`backup.create`. Nothing is sent to the console before a restart.
+
+## Idle shutdown
+
+An owner can have a server stop when nobody has been on for a while, so it does not use the node for nothing.
+
+1. Open Server Details.
+2. Under Idle shutdown, tick "Stop when empty for" and type the minutes, from 10 to 240.
+3. Press Save.
+
+Once a minute the panel asks each running server with this on how many players are on. It asks the game itself, on
+the server's main address and port, so no other plugin is needed:
+
+- Minecraft Java servers (Vanilla, Paper, Purpur, Spigot, Fabric, Forge, NeoForge and the like) by Server List Ping.
+- Source games (Garry's Mod, Counter-Strike, Team Fortress 2 and the like) and Rust by A2S. When the server has a
+  `QUERY_PORT` startup setting, that port is asked instead.
+
+When the answer has been 0 for the chosen minutes in a row, the server is stopped, as with the Stop button. The audit
+log shows "Stopped the server" with the reason "idle shutdown", and the owner gets a panel notification. A query that
+gets no answer is not taken as empty, so a server that does not answer is never stopped. Bots do not count as players.
+
+The switch is only shown to the server's owner, and only for the games above. It needs Pelican's scheduler running.
+
 ## Change version
 
 The button is on Server Details and on Pelican's Startup page. It shows when the server's egg has a version setting
 (MC_VERSION, MINECRAFT_VERSION, VANILLA_VERSION, VERSION or SERVER_VERSION) or there is another edition to move to.
 
-1. Make a backup, then stop the server.
+1. Stop the server.
 2. Press "Change version".
 3. Pick an Edition and type a Version, for example 1.21.4 or latest. Leave Version empty to leave it as it is.
-4. Press "Reinstall with this version".
+4. Leave "Make a backup first" ticked if you want a backup. See Backup first.
+5. Press "Reinstall with this version".
 
 The server is reinstalled. Worlds and config files stay, but mods and plugins may not work on another edition or
 version. The change is written to the audit log. The editions offered depend on who asks:
@@ -130,6 +216,24 @@ version. The change is written to the audit log. The editions offered depend on 
 - Admins on a Minecraft server get Vanilla Minecraft, Paper, Purpur, Spigot, Folia, Fabric, Quilt, Forge Minecraft
   and NeoForge, where those eggs exist, plus any DUTC Admin switch group that holds the server's egg.
 - Everyone else gets the switch groups that hold the server's egg, and only while DUTC Admin's Egg Switching is on.
+
+## Backup first
+
+Change version shows a "Make a backup first" box. When it is ticked, the panel starts a backup with Pelican's own
+backup service, named "Before version change", then changes the version.
+
+- The box is ticked when the server has a free backup slot.
+- With every slot in use, the box cannot be ticked and says why. Delete an old backup to make room.
+- The box is not shown when the server has no backup slots, or the user lacks the `backup.create` permission.
+- If the backup does not start, nothing is changed and the reason is shown. Pelican's limits apply, such as its limit on
+  backups made in a short time.
+- The backup counts as one of the server's backups and is in the audit log, as one made on the Backups page.
+- The change waits for the backup to finish, so nothing is changed while Wings is still saving files. The panel
+  waits up to 20 seconds. If the backup takes longer, nothing is changed yet: click Change version again once the
+  backup shows as finished on the Backups page. A finished backup from the last 30 minutes is used, so a second
+  backup is not made.
+- If the backup fails, nothing is changed.
+- Turn it off with "Backup first on Change version" in Settings. The box is then not shown.
 
 ## Favourite servers
 
@@ -230,6 +334,10 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
 | "This backup could not be read" | Reload the page in a minute to try again. The backup may be damaged. |
 | "... is already in /folder" | Tick "Replace", or pick another folder. |
 | "That folder name is not allowed" | Use a folder inside the server files, without "..". |
+| "The server is not running" (console buttons) | Start the server, then press the button again. |
+| "The command was not sent" | The node did not take it. Check the server is running, then try again. |
+| "Notes can be up to 5000 characters." | Shorten the notes, then press Save. |
+| "Pick from 10 to 240 minutes." | Type a number of minutes in that range. |
 
 ## Known limits
 
@@ -243,3 +351,9 @@ to the audit log. A backup's listing is kept for a week, so opening it again is 
 - A server that restarts itself without a crash, for example a plugin that restarts it every night, also gets an
   alert, unless the restart was done with the panel's Restart button or a schedule.
 - A crash within 3 minutes of a console command or a power button press is taken as a stop by hand, so no alert.
+- Idle shutdown only knows Minecraft Java, Source games and Rust. Bedrock, proxies such as Velocity, and games that
+  answer queries on a port other than the main one or `QUERY_PORT` are not stopped.
+- Idle shutdown counts players as the game reports them. A server that hides its player count, or reports a fixed
+  number, is never seen as empty.
+- "Backup every night" keeps as many backups as the server's backup limit, not fewer. Locked backups are never deleted,
+  so a server whose slots are all locked makes no new nightly backup.
