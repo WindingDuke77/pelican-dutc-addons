@@ -58,7 +58,7 @@ class EggCatalog extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $entry = $this->catalog()->firstWhere('url', $url);
+        $entry = static::catalog()->firstWhere('url', $url);
 
         if (!$entry) {
             Notification::make()->title('That egg is not in the catalogue')->danger()->send();
@@ -89,7 +89,7 @@ class EggCatalog extends Page
         $installed = Egg::query()->pluck('name')->map(fn (string $name) => mb_strtolower($name))->flip();
         $search = mb_strtolower(trim($this->search));
 
-        $eggs = $this->catalog()
+        $eggs = static::catalog()
             ->when($this->category !== '', fn (Collection $eggs) => $eggs->where('category', $this->category))
             ->when($search !== '', fn (Collection $eggs) => $eggs->filter(fn (array $egg) => str_contains(mb_strtolower($egg['name'] . ' ' . $egg['description']), $search)))
             ->map(fn (array $egg) => $egg + ['installed' => $installed->has(mb_strtolower($egg['name']))])
@@ -97,13 +97,13 @@ class EggCatalog extends Page
 
         return [
             'eggs' => $eggs,
-            'categories' => $this->catalog()->pluck('category')->unique()->sort()->values(),
-            'total' => $this->catalog()->count(),
+            'categories' => static::catalog()->pluck('category')->unique()->sort()->values(),
+            'total' => static::catalog()->count(),
         ];
     }
 
     /** @return Collection<int, array{name: string, description: string, category: string, url: string}> */
-    private function catalog(): Collection
+    public static function catalog(): Collection
     {
         $minutes = (int) config('dutc-admin.catalog_cache_minutes', 360);
 

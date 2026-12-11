@@ -20,6 +20,7 @@ use WindingDuke77\DutcAdmin\Filament\Admin\Resources\Locations\LocationResource;
 use WindingDuke77\DutcAdmin\Filament\Admin\Resources\Packages\PackageResource;
 use WindingDuke77\DutcAdmin\Filament\Admin\Resources\RedactionRules\RedactionRuleResource;
 use WindingDuke77\DutcAdmin\Filament\Admin\Resources\SwitchGroups\SwitchGroupResource;
+use WindingDuke77\DutcAdmin\Filament\Admin\Widgets\EggUpdatesWidget;
 
 class DutcAdminPlugin implements HasPluginSettings, Plugin
 {
@@ -37,6 +38,8 @@ class DutcAdminPlugin implements HasPluginSettings, Plugin
         'locations' => 'DUTC_ADMIN_LOCATIONS',
         'migrator' => 'DUTC_ADMIN_MIGRATOR',
         'server_actions' => 'DUTC_ADMIN_SERVER_ACTIONS',
+        'egg_updates' => 'DUTC_ADMIN_EGG_UPDATES',
+        'bulk_power' => 'DUTC_ADMIN_BULK_POWER',
         'egg_switching' => 'DUTC_EGG_SWITCHING',
         'catalog_cache_minutes' => 'DUTC_ADMIN_CATALOG_CACHE_MINUTES',
     ];
@@ -67,7 +70,8 @@ class DutcAdminPlugin implements HasPluginSettings, Plugin
                 $on('switch_groups', SwitchGroupResource::class),
                 $on('redaction', RedactionRuleResource::class),
                 $on('locations', LocationResource::class),
-            ])));
+            ])))
+            ->widgets(array_values(array_filter([$on('egg_updates', EggUpdatesWidget::class)])));
     }
 
     public function boot(Panel $panel): void {}
@@ -94,6 +98,8 @@ class DutcAdminPlugin implements HasPluginSettings, Plugin
                     Toggle::make('locations')->label('Locations'),
                     Toggle::make('migrator')->label('Migrator'),
                     Toggle::make('server_actions')->label('Clone and Create Package on the server page'),
+                    Toggle::make('egg_updates')->label('Egg update notice')->helperText('Checks eggs in use against their source once a day.'),
+                    Toggle::make('bulk_power')->label('Bulk power on the server list')->helperText('Start, stop, restart or kill the ticked servers.'),
                 ]),
             Section::make('Options')
                 ->columns()
