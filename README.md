@@ -20,6 +20,7 @@ Full guide: [DOCS.md](DOCS.md).
 - **Rust Plugins**: search uMod, then install, update and remove plugins (Oxide or Carbon).
 - **Hytale Mods**: browse CurseForge, then install, update and remove mods. Needs a CurseForge API key in the panel's
   `.env` as `DUTC_GAMES_CURSEFORGE_API_KEY` (the Modpack Manager plugin's key is used when that is not set).
+- **Backup first**: a "Make a backup first" box on mod installs and updates starts a backup of the server first.
 - **FastDL** (Source games): sync new and changed maps, models, materials and sounds to an S3-compatible bucket. Hidden
   until `DUTC_GAMES_FASTDL_BUCKET`, `_KEY`, `_SECRET`, `_ENDPOINT` and `_URL` are set in `.env`. Self-hosted stores
   such as MinIO, Garage or SeaweedFS also need `DUTC_GAMES_FASTDL_PATH_STYLE=true` and a `_REGION` they accept.

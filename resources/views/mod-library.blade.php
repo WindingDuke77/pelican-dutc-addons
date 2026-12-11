@@ -10,6 +10,15 @@
     @if ($mods->isEmpty())
         <x-filament::section>No mods are offered for this game yet.</x-filament::section>
     @else
+        @if ($mayRun && $backupOffered)
+            <x-filament::section>
+                <label class="dutc-mods-name" style="justify-content: flex-start; gap: 8px;">
+                    <x-filament::input.checkbox wire:model="backupFirst" :disabled="$backupRefusal !== null" />
+                    Make a backup first
+                </label>
+                <p class="dutc-mods-note">{{ $backupRefusal ?? 'Before an install or update. ' . \WindingDuke77\DutcGames\Services\BackupFirst::HINT }}</p>
+            </x-filament::section>
+        @endif
         <div class="dutc-mods">
             @foreach ($mods as $mod)
                 <x-filament::section wire:key="mod-{{ $mod->id }}">

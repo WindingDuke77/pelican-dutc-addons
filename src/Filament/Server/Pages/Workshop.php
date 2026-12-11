@@ -17,6 +17,7 @@ use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use InvalidArgumentException;
 use Throwable;
 use WindingDuke77\DutcGames\Games;
+use WindingDuke77\DutcGames\Services\BackupFirst;
 use WindingDuke77\DutcGames\Services\Steam;
 
 /**
@@ -98,8 +99,8 @@ class Workshop extends GamePage
                 ->modalHeading('Download Workshop items to the server')
                 ->modalDescription('Items Steam offers as a plain file are saved in ' . config('dutc-games.workshop.download_folder') . '. Items only on Steam\'s content servers need SteamCMD; the list afterwards says which.')
                 ->authorize(fn () => $this->can(SubuserPermission::FileCreate) && Games::safePath(trim((string) config('dutc-games.workshop.download_folder'), '/')))
-                ->schema([$ids])
-                ->action(fn (array $data) => $this->attempt(fn () => $this->download((string) $data['ids']), 'Could not download')),
+                ->schema(fn () => [$ids, ...BackupFirst::fields($this->server())])
+                ->action(fn (array $data) => $this->attempt(fn () => $this->download((string) $data['ids'], !empty($data['backup_first'])), 'Could not download')),
         ];
     }
 
@@ -144,9 +145,12 @@ class Workshop extends GamePage
         return 'Saved ' . count($titles) . ' ' . (count($titles) === 1 ? 'addon' : 'addons') . " to $file";
     }
 
-    private function download(string $input): ?string
+    private function download(string $input, bool $backupFirst = false): ?string
     {
         $ids = $this->resolve($input);
+        if ($backupFirst && BackupFirst::offered($this->server())) {
+            BackupFirst::make($this->server(), 'Before mod install: Workshop ' . implode(', ', array_slice($ids, 0, 10)));
+        }
         $details = app(Steam::class)->details($ids);
         $folder = trim((string) config('dutc-games.workshop.download_folder'), '/');
         $daemon = Games::daemon($this->server());
