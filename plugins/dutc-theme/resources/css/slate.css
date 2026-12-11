@@ -871,8 +871,14 @@ body:has(.whitelabel-footer) .slate-footer {
 
 .fi-resource-list-records-page .fi-header > div:first-child {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+}
+
+/* A path above the title (the file list's folders) keeps its own line. */
+.fi-resource-list-records-page .fi-header > div:first-child > .fi-breadcrumbs {
+    flex-basis: 100%;
 }
 
 .slate-count {
