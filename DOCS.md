@@ -1,7 +1,7 @@
 # DUTC Panel guide
 
 DUTC Panel adds panel-wide extras to the Pelican panel: branding, your own CSS and JavaScript, email templates, an
-email log and single sign-on from a billing system.
+email log, single sign-on from a billing system and 2FA rules.
 
 Needs Pelican 1.0.0-rc.4 or a later 1.x. It works with any theme and works on its own.
 
@@ -13,7 +13,7 @@ Needs Pelican 1.0.0-rc.4 or a later 1.x. It works with any theme and works on it
 To update, import the newer zip the same way.
 
 Uninstalling drops the add-on's own tables. This deletes your custom CSS and JavaScript, the Single Sign-On options,
-the email header and footer, all email templates, the email log and any sign-in links. Branding values are stored in
+the email header and footer, all email templates, the email log, any sign-in links and the 2FA start dates. Branding values are stored in
 the panel's `.env` file, not in these tables.
 
 ## Settings
@@ -35,6 +35,8 @@ from the next page load.
 | Wrong passwords in 15 minutes before the lock | `DUTC_PANEL_LOGIN_ATTEMPTS` | 5 | 3 to 20. |
 | Lock for (minutes) | `DUTC_PANEL_LOGIN_LOCK_MINUTES` | 15 | 1 to 1440. |
 | E-mail users who sign in from a new browser | `DUTC_PANEL_NEW_SIGNIN_EMAIL` | On | See Sign-in protection. |
+| Who must use 2FA | `DUTC_PANEL_2FA_RULE` | Off | `off`, `admins` or `everyone`. See 2FA rules. |
+| Days to turn it on | `DUTC_PANEL_2FA_GRACE_DAYS` | 14 | 1 to 90. Shows only while the rule is on. |
 
 The last two show only while E-mail log is on. Single Sign-On being on here only shows the page. Sign-on itself
 stays off until you allow it on that page.
@@ -50,6 +52,7 @@ Give permissions to admin roles in Admin, Roles.
 | Root Admin only | The Theming page, because its JavaScript runs in every visitor's browser, Root Admins' too. |
 | `dutc_email_template` | The Email Templates page. `update dutc_email_template` also allows Header and footer. |
 | `dutc_email` | The Emails page. The log is read only. |
+| `viewList user` | The 2FA Report page. Root Admins can always open it. |
 
 `dutc_email_template` and `dutc_email` are permission groups. Each has `viewList`, `view`, `create`, `update` and
 `delete`, for example `update dutc_email_template`.
@@ -178,6 +181,34 @@ log.
   sign-in on an account sends none. It is a normal panel e-mail, so it shows in the e-mail log, and you can change
   its wording under Email Templates as New Sign In.
 
+## 2FA rules
+
+A gentler way to make users turn on two-factor sign-in than Pelican's own "2FA required" setting, which locks people
+out at once. Set it under Settings, Who must use 2FA: Off, Admins or Everyone.
+
+1. The rule first covers a user. Their own grace period starts then, for the days set in Settings.
+2. During it, every panel page shows a banner: "Turn on two-factor sign-in within N days", with a link to the
+   2FA tab of their profile.
+3. 7 days and 1 day before the end, they get a reminder e-mail. Each is sent once. It shows in the e-mail log, and you
+   can change its wording under Email Templates as Two Factor Reminder.
+4. After it, every panel page sends them to their profile until two-factor sign-in is on. They can still sign out.
+
+Two-factor sign-in counts as on in the same way as for Pelican: an authenticator app or e-mail codes.
+
+When Pelican's own setting already covers a group, that group is left to Pelican. For example, with Pelican set to
+admins and this rule set to Everyone, only users who are not admins get the grace period.
+
+A daily job starts grace periods, sends the reminders and forgets users the rule no longer covers. With the rule
+Off it forgets every start date, so turning the rule on again later starts fresh grace periods.
+
+Find the report at Admin, 2FA Report. It lists the users the rule covers who have not turned on two-factor sign-in,
+with the days each has left. Not started means their grace period starts on their next page load or the daily run.
+
+What it never blocks:
+
+- The API. The rule only runs on panel pages, so API keys and the single sign-on API keep working.
+- The single sign-on link. It still signs the user in. A user past the grace period then lands on their profile.
+- Signing in, signing out and the profile itself, where two-factor sign-in is turned on.
 
 | What you see | What to do |
 | --- | --- |
@@ -204,3 +235,9 @@ log.
 - Sign-in protection covers the password form only. Single sign-on, OAuth, passkeys and SFTP passwords skip the lock.
 - A new browser is told apart by browser and system only, so another computer with the same browser and system
   sends no e-mail.
+- 2FA rules: a page that is already open keeps working until the next page load. Pelican's own setting works the
+  same way.
+- 2FA rules: passkeys do not count as two-factor sign-in, as in Pelican's own check.
+- 2FA rules: changing the days changes the end date for everyone, as it is counted from each user's start date.
+- 2FA rules: the reminders go out with the daily job, so they can arrive up to a day after the 7 or 1 day mark.
+- 2FA rules: a user who turns two-factor sign-in off again after their grace period is sent to their profile at once.

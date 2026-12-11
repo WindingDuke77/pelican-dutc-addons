@@ -51,7 +51,8 @@ class EmailTemplateResource extends Resource
     {
         return collect(glob(app_path('Notifications/*.php')) ?: [])
             ->map(fn (string $file) => 'App\\Notifications\\' . basename($file, '.php'))
-            ->push(\WindingDuke77\DutcPanel\Notifications\NewSignIn::class)
+            // DUTC Metrics' report only while that add-on is installed; class_exists below drops it otherwise.
+            ->push(\WindingDuke77\DutcPanel\Notifications\NewSignIn::class, \WindingDuke77\DutcPanel\Notifications\TwoFactorReminder::class, 'WindingDuke77\DutcMetrics\Notifications\MonthlyReport')
             ->filter(fn (string $class) => class_exists($class) && method_exists($class, 'toMail'))
             ->mapWithKeys(fn (string $class) => [$class => Str::headline(class_basename($class))])
             ->sort()

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use WindingDuke77\DutcPanel\Auth\LoginGuard;
+use WindingDuke77\DutcPanel\Auth\TwoFactorRule;
 use WindingDuke77\DutcPanel\Http\SsoController;
 use WindingDuke77\DutcPanel\Mail\MailEvents;
 use WindingDuke77\DutcPanel\Models\Email;
@@ -58,11 +59,19 @@ class DutcPanelPluginProvider extends ServiceProvider
             FilamentView::registerRenderHook(PanelsRenderHook::BODY_END, fn (): string => $this->customCode('js'));
         }
 
+        if (TwoFactorRule::rule() !== 'off') {
+            // In the layout, outside the page's Livewire component, so it stays while the page updates.
+            FilamentView::registerRenderHook(PanelsRenderHook::CONTENT_START, fn (): string => TwoFactorRule::banner());
+        }
+
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(function (): void {
                 Email::query()->where('created_at', '<', now()->subDays((int) config('dutc-panel.email_log_days', 30)))->delete();
                 SsoToken::query()->where('expires_at', '<', now()->subDay())->delete();
             })->daily()->name('dutc-panel-housekeeping')->withoutOverlapping();
+
+            // Also runs while the rule is off, to forget the start dates.
+            $schedule->call(fn () => TwoFactorRule::daily())->daily()->name('dutc-panel-2fa-rules')->withoutOverlapping();
         });
     }
 

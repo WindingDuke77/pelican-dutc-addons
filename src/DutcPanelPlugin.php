@@ -7,13 +7,16 @@ use App\Helpers\ProcessEnv;
 use App\Traits\EnvironmentWriterTrait;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Section;
+use WindingDuke77\DutcPanel\Auth\TwoFactorRule;
 use WindingDuke77\DutcPanel\Filament\Admin\Pages\SingleSignOn;
 use WindingDuke77\DutcPanel\Filament\Admin\Pages\Theming;
+use WindingDuke77\DutcPanel\Filament\Admin\Pages\TwoFactorReport;
 use WindingDuke77\DutcPanel\Filament\Admin\Resources\Emails\EmailResource;
 use WindingDuke77\DutcPanel\Filament\Admin\Resources\EmailTemplates\EmailTemplateResource;
 
@@ -34,10 +37,15 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
         'login_attempts' => 'DUTC_PANEL_LOGIN_ATTEMPTS',
         'login_lock_minutes' => 'DUTC_PANEL_LOGIN_LOCK_MINUTES',
         'new_signin_email' => 'DUTC_PANEL_NEW_SIGNIN_EMAIL',
+        'twofa_rule' => 'DUTC_PANEL_2FA_RULE',
+        'twofa_grace_days' => 'DUTC_PANEL_2FA_GRACE_DAYS',
     ];
 
     /** Number fields: [least, most]. */
-    private const NUMBERS = ['email_log_days' => [1, 365], 'email_confirm_minutes' => [1, 120], 'login_attempts' => [3, 20], 'login_lock_minutes' => [1, 1440]];
+    private const NUMBERS = ['email_log_days' => [1, 365], 'email_confirm_minutes' => [1, 120], 'login_attempts' => [3, 20], 'login_lock_minutes' => [1, 1440], 'twofa_grace_days' => [1, 90]];
+
+    /** Choice fields: the values allowed, the first being the default. */
+    private const CHOICES = ['twofa_rule' => ['off', 'admins', 'everyone']];
 
     public function getId(): string
     {
@@ -50,11 +58,19 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
             Whitelabel::register($panel);
         }
 
+        if (TwoFactorRule::rule() !== 'off') {
+            $panel->authMiddleware([TwoFactorRule::class]);
+        }
+
         if ($panel->getId() === 'admin') {
             $on = fn (string $key, string $class): ?string => config("dutc-panel.$key") ? $class : null;
 
             $panel
-                ->pages(array_values(array_filter([$on('theming', Theming::class), $on('sso', SingleSignOn::class)])))
+                ->pages(array_values(array_filter([
+                    $on('theming', Theming::class),
+                    $on('sso', SingleSignOn::class),
+                    TwoFactorRule::rule() !== 'off' ? TwoFactorReport::class : null,
+                ])))
                 ->resources(array_values(array_filter([
                     $on('email_templates', EmailTemplateResource::class),
                     $on('email_log', EmailResource::class),
@@ -104,6 +120,18 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
                         ->visible(fn ($get) => (bool) $get('login_lock'))
                         ->numeric()->integer()->minValue(1)->maxValue(1440)->required(),
                 ]),
+            Section::make('2FA rules')
+                ->description('A gentler way to bring in two-factor sign-in. Users get a banner and reminder e-mails, then can only open their profile until it is on. A group Pelican\'s own "2FA required" setting covers is left to Pelican.')
+                ->columns()
+                ->schema([
+                    Select::make('twofa_rule')->label('Who must use 2FA')->live()->native(false)->selectablePlaceholder(false)
+                        ->options(['off' => 'Off', 'admins' => 'Admins', 'everyone' => 'Everyone'])
+                        ->helperText('Off shows and enforces nothing.'),
+                    TextInput::make('twofa_grace_days')->label('Days to turn it on')
+                        ->visible(fn ($get) => in_array($get('twofa_rule'), ['admins', 'everyone'], true))
+                        ->helperText('Counted for each user from when the rule first covers them. 1 to 90.')
+                        ->numeric()->integer()->minValue(1)->maxValue(90)->required(),
+                ]),
         ];
     }
 
@@ -116,6 +144,8 @@ class DutcPanelPlugin implements HasPluginSettings, Plugin
                 // Hidden fields are not sent, so a missing number keeps what is set now.
                 [$min, $max] = self::NUMBERS[$field];
                 $values[$env] = (string) max($min, min($max, (int) ($value ?: config("dutc-panel.$field"))));
+            } elseif (isset(self::CHOICES[$field])) {
+                $values[$env] = in_array($value, self::CHOICES[$field], true) ? $value : self::CHOICES[$field][0];
             } else {
                 $values[$env] = $value ? 'true' : 'false';
             }
