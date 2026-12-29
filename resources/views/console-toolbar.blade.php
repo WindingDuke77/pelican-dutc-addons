@@ -43,6 +43,10 @@
              if (saved >= 200) { terminal.style.height = saved + 'px'; window.dispatchEvent(new Event('resize')); }
              let timer;
              new ResizeObserver(() => {
+                 // Only a height the user dragged to. Without one the console's height follows the terminal's rows, and
+                 // a resize event makes Pelican refit, which on scaled screens rounds a row off each time: a loop that
+                 // shrinks the console a line at a time (issue 1).
+                 if (!terminal.style.height) return;
                  clearTimeout(timer);
                  timer = setTimeout(() => {
                      try { if (terminal.style.height) localStorage.setItem('slate-console-height', parseInt(terminal.style.height, 10)); } catch (e) {}
